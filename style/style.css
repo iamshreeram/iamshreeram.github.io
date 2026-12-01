@@ -252,14 +252,6 @@ h3 { margin-bottom: 4px; font-size: 1.05rem; font-weight: 700; }
   border-radius: 50%;
   background: var(--accent);
 }
-/* Reliability list sits in a subtle card */
-#ops-list.bullets {
-  padding: 16px 20px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-#ops-list.bullets li:last-child { margin-bottom: 0; }
 ul.skills { list-style: none; padding: 0; }
 ul.skills li {
   display: grid;
@@ -325,7 +317,7 @@ footer.site-footer {
   text-align: center;
   font-size: 0.9rem;
 }
-footer.site-footer p { margin-bottom: 8px; }
+footer.site-footer p { margin: 0; }
 
 /* 11. Motion: reveal-on-scroll, smooth scroll, reduced-motion overrides */
 .reveal-ready main section {
@@ -376,8 +368,7 @@ footer.site-footer p { margin-bottom: 8px; }
   body,
   header.site-header,
   nav.site-nav,
-  .card,
-  #ops-list.bullets {
+  .card {
     background: #ffffff !important;
     color: #000000 !important;
   }
