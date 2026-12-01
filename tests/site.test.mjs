@@ -1,0 +1,207 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p) => readFileSync(join(root, p), 'utf8');
+const html = () => read('index.html');
+const css = () => read('style/style.css');
+
+// ---- WCAG helpers
+const lum = (hex) => {
+  let h = hex.replace('#', '');
+  if (h.length === 3) h = [...h].map((c) => c + c).join('');
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+function tokens(block) {
+  const out = {};
+  for (const m of block.matchAll(/--([\w-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\s*;/g)) out[m[1]] = m[2];
+  return out;
+}
+function blockAfter(src, startRe) {
+  const m = src.match(startRe);
+  assert.ok(m, 'CSS block not found: ' + startRe);
+  const open = src.indexOf('{', m.index);
+  let depth = 0;
+  for (let i = open; i < src.length; i++) {
+    if (src[i] === '{') depth++;
+    else if (src[i] === '}' && --depth === 0) return src.slice(open + 1, i);
+  }
+  assert.fail('unbalanced CSS block');
+}
+
+test('files: modernised original; old strobe script and redesign leftovers gone', () => {
+  for (const f of ['index.html', 'style/style.css', 'assets/js/lib.js', 'assets/js/projects.js', 'assets/js/ui.js', 'data/projects.json', 'resume.pdf', 'favicon.ico']) assert.ok(existsSync(join(root, f)), f);
+  for (const f of ['script.js', 'assets/css', 'assets/js/common.js', 'gallery.html', 'add.html', 'docs', 'scripts']) assert.equal(existsSync(join(root, f)), false, f + ' must not exist');
+  assert.deepEqual(readdirSync(join(root, 'assets/js')).sort(), ['lib.js', 'projects.js', 'ui.js']);
+});
+
+test('index.html: head (charset, viewport, SEO/social, fonts without @import, pre-paint theme)', () => {
+  const h = html();
+  assert.match(h.slice(0, 400), /<meta charset="utf-8">/i);
+  assert.match(h, /<html[^>]*\slang="en"/i);
+  assert.match(h, /<meta name="viewport" content="width=device-width, initial-scale=1"\s*\/?>/i);
+  assert.match(h, /<meta name="theme-color" content="#b7e045"/i);
+  for (const p of ['og:title', 'og:description', 'og:type']) assert.match(h, new RegExp(`<meta property="${p}"`), p);
+  assert.match(h, /<meta name="description"/);
+  assert.match(h, /<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com"/);
+  assert.match(h, /fonts\.googleapis\.com\/css2?\?[^"]*Lato[^"]*display=swap/);
+  assert.match(h, /font-awesome/);
+  assert.match(h, /<link href="style\/style\.css" rel="stylesheet">/);
+  assert.match(h, /localStorage\.getItem\('theme'\)/, 'pre-paint theme script (avoids flash)');
+  assert.doesNotMatch(css(), /@import/);
+});
+
+test('index.html: structure, landmarks and accessibility', () => {
+  const h = html();
+  assert.match(h, /<a class="skip-link" href="#main">/);
+  assert.equal((h.match(/<h1[\s>]/g) || []).length, 1, 'exactly one h1');
+  assert.match(h, /<h1[^>]*>\s*Shreeram Vaidhyanathan/);
+  assert.match(h, /<header class="site-header" id="top">/);
+  assert.match(h, /<nav class="site-nav" aria-label="Page sections">/);
+  assert.match(h, /<main id="main" class="container">/);
+  assert.match(h, /<footer class="site-footer">/);
+  const nav = h.match(/<ul class="nav-links">([\s\S]*?)<\/ul>/);
+  assert.ok(nav, 'ul.nav-links');
+  const targets = [...nav[1].matchAll(/href="#([\w-]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(targets, ['summary', 'operations', 'skills', 'projects', 'education']);
+  for (const t of [...targets, 'publication', 'interests']) assert.match(h, new RegExp(`<section[^>]*id="${t}"`), 'section #' + t);
+  assert.match(h, /<button id="theme-toggle" class="icon-btn" type="button" aria-label="Dark theme" aria-pressed="false"/);
+  assert.match(h, /id="year"/);
+  assert.match(h, /<h2[^>]*>\s*Open Projects\s*<\/h2>/);
+  assert.doesNotMatch(h, /<h1[^>]*class="section"/);
+  assert.doesNotMatch(h, /\son(click|load|error)\s*=/i);
+  for (const m of h.matchAll(/<a\b[^>]*target="_blank"[^>]*>/gi)) assert.match(m[0], /rel="[^"]*noopener[^"]*noreferrer[^"]*"/i);
+  for (const m of h.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
+    const r = m[1];
+    if (/^(https?:|mailto:|#)/i.test(r)) continue;
+    assert.ok(!r.startsWith('/'), 'relative refs only: ' + r);
+    assert.ok(existsSync(resolve(root, r.split('#')[0].split('?')[0])), 'missing local file ' + r);
+  }
+  assert.ok(h.split('\n').length < 230, 'index.html stays compact');
+});
+
+test('index.html: your original content is preserved (and fixes kept)', () => {
+  const h = html();
+  for (const t of ['Summary', 'Publication', 'Skills', 'Open Projects', 'Education', 'Interests', 'Anti-Phishing with Genetic Algorithm', 'IEEE INSPEC # - 1174536', 'SASTRA University', 'Bellevue University', 'Hack-a-thons', 'Site Reliability Engineer', 'Performance Consultant', 'Machine Learning Enthusiast', 'Languages', 'Operating Systems', 'DevOps tools', 'Web UI Profiling', 'Compiler Designs', 'Penetration Testing', 'Proficient in Site Reliability Engineering', 'Demonstrates a keen interest in developing scalable decentralized applications']) assert.ok(h.includes(t), 'missing: ' + t);
+  for (const u of ['https://shreeram.photos', 'https://github.com/iamshreeram', 'https://www.linkedin.com/in/iamshreeram', 'https://www.pinterest.com/iamshreeram/']) assert.ok(h.includes(u), u);
+  assert.match(h, /href="resume\.pdf"/);
+  assert.match(h, /Fayetteville, AR/);
+  assert.doesNotMatch(h, /Fayetville|shreeram\.us\/resume\.pdf/);
+  for (const t of ['Life-Span Calculator', 'Budget Buyers', 'Sentiment Analyzer']) assert.ok(!h.includes(t), 'hard-coded project: ' + t);
+  assert.match(h, /<div id="project-grid" class="cards">/);
+  assert.match(h, /<noscript>[\s\S]*?github\.com\/iamshreeram[\s\S]*?<\/noscript>/);
+});
+
+test('index.html: SRE section sourced from the owner\'s own old text', () => {
+  const h = html();
+  assert.match(h, /<h2[^>]*>\s*Reliability (&amp;|&) Operations\s*<\/h2>/);
+  const m = h.match(/<ul[^>]+id="ops-list"[^>]*>([\s\S]*?)<\/ul>/);
+  assert.ok(m, 'ul#ops-list');
+  const items = [...m[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((x) => x[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+  assert.equal(items.length, 7);
+  const text = items.join(' ');
+  for (const t of ['Non-functional requirement', 'LoadRunner', 'Performance Center', 'CA LISA', 'JMeter', 'Gatling', 'NeoLoad', 'Wireshark', 'REST', 'memory leaks', 'JVM tuning', 'heap dump', 'thread dump', 'SQL explain', 'AppDynamics', 'New Relic', 'Filebeat', 'Graylog', 'Kibana', 'Grafana', 'Jenkins', 'Docker', 'Vagrant', 'YSlow']) assert.match(text, new RegExp(t, 'i'), t);
+  for (const it of items) assert.doesNotMatch(it, /\b\d+\s?(%|x|ms|k)\b/i, 'no invented metrics');
+});
+
+test('CSS: design tokens, both themes, brand colour, AA contrast', () => {
+  const c = css();
+  const light = tokens(blockAfter(c, /:root\s*\{/));
+  const dark = tokens(blockAfter(c, /html\[data-theme="dark"\]\s*\{/));
+  const auto = tokens(blockAfter(blockAfter(c, /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{/) + '}', /html:not\(\[data-theme="light"\]\)\s*\{/));
+  const need = ['bg', 'surface', 'text', 'muted', 'border', 'link', 'accent', 'header-from', 'header-to', 'header-text'];
+  for (const set of [light, dark, auto]) for (const k of need) assert.ok(set[k], 'token --' + k);
+  assert.deepEqual(auto, dark, 'system-dark values must equal data-theme="dark" values');
+  assert.ok(Object.values(light).some((v) => v.toLowerCase() === '#b7e045'), 'original brand green in the light theme');
+  for (const [name, t] of [['light', light], ['dark', dark]]) {
+    for (const [a, b] of [['text', 'bg'], ['muted', 'bg'], ['text', 'surface'], ['muted', 'surface'], ['link', 'surface'], ['link', 'bg'], ['header-text', 'header-from'], ['header-text', 'header-to']]) {
+      const r = ratio(t[a], t[b]);
+      assert.ok(r >= 4.5, `${name}: --${a} on --${b} contrast ${r.toFixed(2)} < 4.5`);
+    }
+  }
+});
+
+test('CSS: modern UX features present', () => {
+  const c = css();
+  assert.ok(c.split('\n').length <= 400, 'stylesheet stays compact');
+  assert.equal((c.match(/\{/g) || []).length, (c.match(/\}/g) || []).length, 'balanced braces');
+  for (const [re, why] of [
+    [/position:\s*sticky/, 'sticky nav'],
+    [/\.skip-link/, 'skip link'],
+    [/:focus-visible/, 'focus-visible'],
+    [/\.cards\s*\{[^}]*display:\s*grid[^}]*auto-fill[^}]*minmax\(/, 'responsive card grid'],
+    [/\.card:hover|\.card:focus-within/, 'card hover/focus affordance'],
+    [/\[aria-current/, 'scrollspy style'],
+    [/@media\s*\(prefers-reduced-motion:\s*reduce\)/, 'reduced motion'],
+    [/@media\s*\(prefers-reduced-motion:\s*no-preference\)[^{]*\{[\s\S]*?scroll-behavior:\s*smooth/, 'smooth scroll only when allowed'],
+    [/@keyframes/, 'header drift animation'],
+    [/@media\s+print/, 'print stylesheet'],
+    [/@media\s*\(max-width:\s*\d+px\)/, 'mobile breakpoint'],
+    [/scroll-margin-top/, 'anchor offset under sticky nav'],
+    [/'Lato'|"Lato"|Lato,/, 'Lato kept'],
+  ]) assert.match(c, re, 'missing: ' + why);
+  const rm = blockAfter(c, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{/);
+  assert.match(rm, /animation/, 'reduced-motion turns animation off');
+  const pr = blockAfter(c, /@media\s+print\s*\{/);
+  assert.match(pr, /\.site-nav/);
+  assert.match(pr, /display:\s*none/);
+  assert.match(pr, /--muted:\s*#333/, 'print forces readable muted text even from dark theme');
+  const np = blockAfter(c, /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{/);
+  assert.equal(c.replace(np, '').includes('scroll-behavior: smooth') || /scroll-behavior:\s*smooth/.test(c.replace(np, '')), false, 'smooth scrolling only inside the no-preference block');
+});
+
+test('CSS regression: .container never resets vertical padding (header lost its top padding once)', () => {
+  for (const m of css().matchAll(/(^|[\s,}])\.container\s*\{([^}]*)\}/g)) assert.doesNotMatch(m[2], /(^|[;\s])padding\s*:/, '.container must set padding-left/right only: ' + m[2].trim());
+  assert.match(blockAfter(css(), /\.header-inner\s*\{/), /padding-top:\s*\d+px/);
+});
+
+test('index.html: skills rows have no stray colon text', () => {
+  const m = html().match(/<ul class="skills">([\s\S]*?)<\/ul>/);
+  assert.ok(m);
+  for (const li of m[1].matchAll(/<li>([\s\S]*?)<\/li>/g)) assert.match(li[1], /^<strong>[^<]+<\/strong><span>[^<:][^<]*<\/span>$/, li[1]);
+});
+
+test('ui.js: theme toggle, scrollspy, reveal, year — safe and guarded', () => {
+  const s = read('assets/js/ui.js');
+  assert.doesNotMatch(s, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|new Function/);
+  assert.match(s, /localStorage/);
+  assert.match(s, /try\s*\{[\s\S]*localStorage[\s\S]*\}\s*catch/);
+  assert.match(s, /data-theme|dataset\.theme/);
+  assert.match(s, /aria-pressed/);
+  assert.doesNotMatch(s, /setAttribute\('aria-label'/, 'toggle keeps a fixed accessible name; only aria-pressed changes');
+  assert.match(s, /prefers-color-scheme/);
+  assert.match(s, /IntersectionObserver/);
+  assert.match(s, /'IntersectionObserver' in window|typeof IntersectionObserver|window\.IntersectionObserver/, 'feature-detect IntersectionObserver');
+  assert.match(s, /aria-current/);
+  assert.match(s, /prefers-reduced-motion/);
+  assert.match(s, /reveal-ready/);
+  assert.match(s, /is-visible/);
+  assert.match(s, /#year|getElementById\('year'\)/);
+  assert.ok(s.split('\n').length < 120, 'ui.js stays small');
+});
+
+test('projects.js: renders accessible cards, safe links, no rows', () => {
+  const s = read('assets/js/projects.js');
+  assert.doesNotMatch(s, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|new Function/);
+  assert.match(s, /GITHUB_USER\s*=\s*['"]iamshreeram['"]/);
+  assert.match(s, /GITHUB_TOPIC\s*=\s*['"]portfolio['"]/);
+  for (const t of ['card', 'card-title', 'card-meta', 'card-list', 'card-links', 'btn', 'noopener noreferrer', 'isSafeUrl', 'Maven repo', 'Source code', 'Live site', 'h3']) assert.ok(s.includes(t), 'projects.js missing ' + t);
+  assert.doesNotMatch(s, /col-6|'grid'/, 'old row markup removed');
+  assert.ok(s.split('\n').length < 160);
+  for (const m of s.matchAll(/fetch\(\s*['"`]([^'"`]+)['"`]/g)) if (!/^https:\/\/api\.github\.com\//.test(m[1])) assert.ok(!m[1].startsWith('/'));
+  const lib = read('assets/js/lib.js');
+  assert.doesNotMatch(lib, /\b(document|window|localStorage)\b/);
+  for (const dead of ['filterSites', 'buildProjectFromForm', 'collectTags', 'filterProjects']) assert.doesNotMatch(lib, new RegExp(dead));
+});
+
+test('README: short, explains adding a project', () => {
+  const md = read('README.md');
+  for (const re of [/data\/projects\.json/, /details/, /topic/i, /portfolio/, /node --test/, /http\.server/, /Budget Buyers/]) assert.match(md, re);
+  assert.doesNotMatch(md, /gallery|add\.html|check-links|script\.js|shreeram\.us|same title/i);
+  assert.ok(md.split('\n').length < 70);
+});
