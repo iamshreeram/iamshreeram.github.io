@@ -88,13 +88,20 @@ test('index.html: structure, landmarks and accessibility', () => {
 test('index.html: your original content is preserved (and fixes kept)', () => {
   const h = html();
   for (const t of ['Summary', 'Publication', 'Skills', 'Open Projects', 'Education', 'Interests', 'Anti-Phishing with Genetic Algorithm', 'IEEE INSPEC # - 1174536', 'SASTRA University', 'Bellevue University', 'Hack-a-thons', 'Site Reliability Engineer', 'Performance Consultant', 'Machine Learning Enthusiast', 'Languages', 'Operating Systems', 'DevOps tools', 'Web UI Profiling', 'Compiler Designs', 'Penetration Testing', 'Proficient in Site Reliability Engineering', 'Demonstrates a keen interest in developing scalable decentralized applications']) assert.ok(h.includes(t), 'missing: ' + t);
-  for (const u of ['https://shreeram.photos', 'https://github.com/iamshreeram', 'https://www.linkedin.com/in/iamshreeram', 'https://www.pinterest.com/iamshreeram/']) assert.ok(h.includes(u), u);
+  for (const u of ['https://github.com/iamshreeram', 'https://www.linkedin.com/in/iamshreeram', 'https://www.pinterest.com/iamshreeram/']) assert.ok(h.includes(u), u);
   assert.match(h, /href="resume\.pdf"/);
   assert.match(h, /Fayetteville, AR/);
   assert.doesNotMatch(h, /Fayetville|shreeram\.us\/resume\.pdf/);
   for (const t of ['Life-Span Calculator', 'Budget Buyers', 'Sentiment Analyzer']) assert.ok(!h.includes(t), 'hard-coded project: ' + t);
   assert.match(h, /<div id="project-grid" class="cards">/);
   assert.match(h, /<noscript>[\s\S]*?github\.com\/iamshreeram[\s\S]*?<\/noscript>/);
+});
+
+test('index.html: removed items stay removed (photos site, back-to-top); plain sections', () => {
+  const h = html();
+  assert.doesNotMatch(h, /shreeram\.photos|fa-camera/i, 'photography site is not reachable');
+  assert.doesNotMatch(h, /Back to top|href="#top"/i, 'no back-to-top link (sticky nav covers it)');
+  assert.doesNotMatch(css(), /#ops-list[^{]*\{[^}]*(border|background)/, 'ops list is a plain list like every other section');
 });
 
 test('index.html: SRE section sourced from the owner\'s own old text', () => {
