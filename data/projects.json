@@ -1,0 +1,78 @@
+[
+  {
+    "title": "Prebinder - Workflow engine for runnable docs",
+    "description": "Workflow engine that automatically generates runnable docs.",
+    "details": [
+      "Workflow engine that automatically generates runnable docs",
+      "Using GH commits, Prebinder generates interactive documentation",
+      "Ideal for learners who want to study the documents with hands-on.",
+      "Prebinder, created for 2019 PandasHack, won the hackathon."
+    ],
+    "repo": "https://github.com/iamshreeram/prebinder",
+    "date": "2019-06",
+    "featured": true
+  },
+  {
+    "title": "NBScraper - Scraper for Nobroker",
+    "description": "Extracts important information about rental properties.",
+    "details": [
+      "Designed to extract important information about rental properties",
+      "Potential tenants can obtain reliable information through property management, market trends, property prices, and availability.",
+      "Helpful in providing insights about rental property characteristics, location preferences, and other relevant factors."
+    ],
+    "repo": "https://github.com/iamshreeram/nobroker-scraper",
+    "date": "2022-09"
+  },
+  {
+    "title": "Jmeter Plugin for Slack Integration",
+    "description": "Publishes reports, documents or status updates to Slack during load tests with JMeter.",
+    "details": [
+      "Publish the reports, documents, or status updates to Slack during load tests with Jmeter",
+      "Enhances the interactivity of JMeter server, allowing users to engage with JMeter scripts similar to interacting with bots."
+    ],
+    "url": "https://mvnrepository.com/artifact/com.github.iamshreeram.plugins.jmeter.functions/slack-notifier/1.0",
+    "repo": "https://github.com/iamshreeram/jmeter-plugin-slack-sender",
+    "date": "2018-07"
+  },
+  {
+    "title": "Executor Service for OPAAS",
+    "description": "Application that enables external access through a specific port, serving as a service recipient.",
+    "details": [
+      "Application that enables external access through a specific port, serving as a service recipient",
+      "Internal project aimed at providing an Operating System as a Service (OPAAS) / Function as a service (FAAS)"
+    ],
+    "url": "https://mvnrepository.com/artifact/us.shreeram.applications/executorservice/1.0",
+    "repo": "https://github.com/iamshreeram/executor-service",
+    "date": "2018-05"
+  },
+  {
+    "title": "Gender Classification and Age estimation",
+    "description": "Python wrapper for an OpenCV engine that identifies gender and age from facial features.",
+    "details": [
+      "Developed a Python wrapper for an OpenCV engine that identifies the gender and age of a person by recognizing their facial features.",
+      "Algorithm can be integrated with any deep learning model to provide product suggestions."
+    ],
+    "repo": "https://github.com/iamshreeram/human-gender-detection",
+    "date": "2017-06"
+  },
+  {
+    "title": "Sentiment Analyzer for Trend Analysis",
+    "description": "NLP analysis of Twitter feeds integrated with Graylog.",
+    "details": [
+      "Implemented NLP to analyze Twitter feeds and integrated the system with graylog for analyzing past datasets.",
+      "Planning to incorporate machine learning in the backend to predict future trends."
+    ],
+    "repo": "https://github.com/iamshreeram/twitter-senti-analyzer",
+    "date": "2017-03"
+  },
+  {
+    "title": "Life-Span Calculator",
+    "description": "Engine that calculates the life span of an individual based on a set of features.",
+    "details": [
+      "Created an engine that calculates the life span of an individual based on a set of features.",
+      "Can access real-time data from activity trackers to provide an estimate of survival duration."
+    ],
+    "repo": "https://github.com/iamshreeram/lifespan-calc",
+    "date": "2016-03"
+  }
+]
