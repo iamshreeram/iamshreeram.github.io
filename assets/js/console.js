@@ -1,10 +1,11 @@
 // Landing console for index.html (DOM glue). Reads the page into a raw object,
-// builds the offline knowledge base with console-engine.js, wires the form,
-// example chips, history, Tab completion and the Ctrl/Cmd+K shortcut, then
-// renders engine blocks as DOM nodes. Output is built only with createElement,
-// textContent and setAttribute (no HTML string parsing). Guarded: does nothing when
-// the console elements are missing. Projects are fetched after the UI is
-// enabled; a failed fetch leaves the knowledge base as it was.
+// builds the offline knowledge base with console-engine.js, wires the Explore
+// drawer (native <dialog>), the form, example chips, history, Tab completion and
+// the Ctrl/Cmd+K shortcut, then renders engine blocks as DOM nodes. Output is built
+// only with createElement, textContent and setAttribute (no HTML string parsing).
+// Guarded: does nothing when the drawer elements or dialog support are missing.
+// Projects are fetched after the UI is enabled; a failed fetch leaves the knowledge
+// base as it was.
 
 import { SUGGESTIONS, buildKnowledge, run, complete, safeHref } from './console-engine.js';
 import { normalizeProjects } from './lib.js';
@@ -13,12 +14,16 @@ const MAX_ENTRIES = 8;
 const MAX_HISTORY = 30;
 
 function init() {
+  const btn = document.getElementById('explore-btn');
+  const dlg = document.getElementById('explore-drawer');
+  const closeBtn = document.getElementById('explore-close');
   const form = document.getElementById('console-form');
   const input = document.getElementById('console-input');
   const output = document.getElementById('console-output');
   const chips = document.getElementById('console-chips');
-  if (!form || !input || !output || !chips) return;
-  const hint = document.querySelector('.console-hint');
+  // Native <dialog> support is required; without it the Explore button stays hidden.
+  const supported = Boolean(dlg) && typeof dlg.showModal === 'function';
+  if (!btn || !dlg || !closeBtn || !form || !input || !output || !chips || !supported) return;
 
   const history = [];
   let historyPos = 0;
@@ -243,8 +248,6 @@ function init() {
       event.preventDefault();
       historyPos += 1;
       input.value = historyPos === history.length ? draft : history[historyPos];
-    } else if (event.key === 'Escape') {
-      input.value = '';
     } else if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
       const line = input.value.replace(/^\s+/, '');
       if (!line) return;
@@ -256,24 +259,57 @@ function init() {
     }
   });
 
+  // Ctrl+K / Cmd+K opens the drawer. This intentionally overrides the browser's
+  // focus-search shortcut on this page only.
   window.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
     if (event.altKey || event.shiftKey || (event.key !== 'k' && event.key !== 'K')) return;
     if (event.ctrlKey === event.metaKey) return;
-    if (event.target === input || isEditable(event.target)) return;
-    if (form.hidden || input.disabled) return;
+    if (event.target === input) return;
+    if (isEditable(event.target) && !dlg.contains(event.target)) return;
     event.preventDefault();
-    const reduce = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const section = document.getElementById('console') || form;
-    section.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    input.focus();
+    openOrFocus();
   });
 
   SUGGESTIONS.forEach((command) => chips.appendChild(chipButton(command)));
 
-  form.hidden = false;
-  chips.hidden = false;
-  if (hint) hint.hidden = false;
+  // Drawer state: open, focus the input, mark the page; closing restores focus.
+  function open() {
+    dlg.showModal();
+    btn.setAttribute('aria-expanded', 'true');
+    document.documentElement.classList.add('explore-open');
+    input.focus();
+  }
+
+  function openOrFocus() {
+    if (dlg.open) input.focus();
+    else open();
+  }
+
+  btn.addEventListener('click', openOrFocus);
+  closeBtn.addEventListener('click', () => dlg.close());
+  dlg.addEventListener('close', () => {
+    btn.setAttribute('aria-expanded', 'false');
+    document.documentElement.classList.remove('explore-open');
+    if (btn.isConnected && !btn.hidden) btn.focus();
+  });
+  // A click whose target is the <dialog> itself is a click on the ::backdrop.
+  dlg.addEventListener('click', (event) => {
+    if (event.target !== dlg) return;
+    const rect = dlg.getBoundingClientRect();
+    const outside = event.clientX < rect.left || event.clientX > rect.right
+      || event.clientY < rect.top || event.clientY > rect.bottom;
+    if (outside) dlg.close();
+  });
+  // In-page #fragment links close the drawer first; the browser then follows them.
+  // External links keep their target and do not close the drawer.
+  output.addEventListener('click', (event) => {
+    const anchor = event.target instanceof Element ? event.target.closest('a') : null;
+    if (anchor && (anchor.getAttribute('href') || '').startsWith('#')) dlg.close();
+  });
+
+  // Reveal last: every handler above is attached before the button is shown.
+  btn.hidden = false;
 
   async function loadProjects() {
     try {

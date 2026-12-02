@@ -48,6 +48,7 @@
       <li><a href="#projects">Projects</a></li>
       <li><a href="#education">Education</a></li>
     </ul>
+    <button id="explore-btn" class="icon-btn explore-btn" type="button" aria-label="Explore my work" aria-haspopup="dialog" aria-controls="explore-drawer" aria-expanded="false" aria-keyshortcuts="Control+K Meta+K" hidden><i class="fa fa-terminal" aria-hidden="true"></i><span class="explore-label" aria-hidden="true">Explore</span></button>
     <button id="theme-toggle" class="icon-btn" type="button" aria-label="Dark theme" aria-pressed="true"><i class="fa fa-sun-o" aria-hidden="true"></i></button>
     <button id="palette-btn" class="icon-btn" type="button" aria-label="Choose accent color" aria-expanded="false" aria-controls="palette-pop"><i class="fa fa-paint-brush" aria-hidden="true"></i></button>
     <div id="palette-pop" hidden>
@@ -64,26 +65,6 @@
 </nav>
 
 <main id="main" class="container">
-
-  <section id="console">
-    <h2>Explore my work</h2>
-    <p class="console-intro">Start with what interests you, or ask. Answers come from this page (no AI model, nothing leaves your browser).</p>
-    <ul class="entry-links">
-      <li><a href="#projects">What I built</a></li>
-      <li><a href="#operations">How I run production</a></li>
-      <li><a href="#skills">Skills</a></li>
-      <li><a href="resume.pdf">Résumé</a></li>
-    </ul>
-    <form id="console-form" hidden>
-      <label for="console-input" class="sr-only">Ask a question or run a command</label>
-      <span class="console-prompt" aria-hidden="true">$</span>
-      <input id="console-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Try: whoami, ls projects, or ask about eBPF" aria-keyshortcuts="Control+K Meta+K">
-      <button type="submit">Run</button>
-    </form>
-    <div id="console-chips" role="group" aria-label="Example commands" hidden></div>
-    <small class="console-hint" hidden>Tip: press Ctrl/Cmd+K anywhere to jump here.</small>
-    <div id="console-output" role="log" aria-live="polite" aria-relevant="additions" aria-label="Console output" data-empty="true"></div>
-  </section>
 
   <section id="summary">
     <h2>Summary</h2>
@@ -174,6 +155,23 @@
 <footer class="site-footer">
   <p>&copy; <span id="year">2026</span> Shreeram. All rights reserved.</p>
 </footer>
+
+<dialog id="explore-drawer" aria-labelledby="explore-title">
+  <div class="explore-head">
+    <h2 id="explore-title">Explore my work</h2>
+    <button id="explore-close" class="icon-btn" type="button" aria-label="Close explore panel"><i class="fa fa-times" aria-hidden="true"></i></button>
+  </div>
+  <p class="console-intro">Run a command or ask a question. Answers come from this page (no AI model, nothing leaves your browser).</p>
+  <form id="console-form">
+    <label for="console-input" class="sr-only">Ask a question or run a command</label>
+    <span class="console-prompt" aria-hidden="true">$</span>
+    <input id="console-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Try: whoami, or ask about eBPF" aria-keyshortcuts="Control+K Meta+K">
+    <button type="submit">Run</button>
+  </form>
+  <div id="console-chips" role="group" aria-label="Example commands"></div>
+  <small class="console-hint">Tip: press Ctrl/Cmd+K anywhere to open this panel. Esc closes it.</small>
+  <div id="console-output" role="log" aria-live="polite" aria-relevant="additions" aria-label="Console output" data-empty="true"></div>
+</dialog>
 
 <script type="module" src="assets/js/ui.js"></script>
 <script type="module" src="assets/js/projects.js"></script>

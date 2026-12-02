@@ -294,34 +294,43 @@ test('C-15 robustness: hostile inputs never throw, stay fast, emit schema-valid 
   for (const q of corpus) validBlocks(run(q));
 });
 
-// ---------- page markup
-test('C-16 index.html: console section markup (landing, a11y, no-JS)', () => {
+// ---------- page markup (Stage 1: drawer; DESIGN.md Rev 8)
+test('C-16 index.html: Explore button + drawer markup, console no longer in main', () => {
   const h = html();
-  assert.match(h, /<main[^>]*>\s*<section id="console">/, 'first section in <main>');
-  const s = sec(h, 'console');
-  assert.match(s, /<h2>Explore my work<\/h2>/);
-  const entry = s.match(/<ul class="entry-links">([\s\S]*?)<\/ul>/)[1];
-  assert.deepEqual([...entry.matchAll(/<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[1], strip(m[2])]), [['#projects', 'What I built'], ['#operations', 'How I run production'], ['#skills', 'Skills'], ['resume.pdf', 'Résumé']]);
-  const form = s.match(/<form id="console-form"[^>]*>/)[0];
-  assert.match(form, /\shidden[\s>]/);
+  assert.match(h, /<main[^>]*>\s*<section id="summary">/, 'main starts with #summary again');
+  assert.doesNotMatch(h, /id="console"(?![\w-])|entry-links/, 'no in-page console section or entry links');
+  const btn = h.match(/<button id="explore-btn"[^>]*>[\s\S]*?<\/button>/)[0];
+  for (const needle of ['type="button"', 'class="icon-btn explore-btn"', 'aria-label="Explore my work"', 'aria-haspopup="dialog"', 'aria-controls="explore-drawer"', 'aria-expanded="false"', 'aria-keyshortcuts="Control+K Meta+K"', 'fa-terminal', '<span class="explore-label" aria-hidden="true">Explore</span>']) assert.ok(btn.includes(needle), needle);
+  assert.match(btn.match(/<button[^>]*>/)[0], /\shidden[\s>]/, 'hidden until JS confirms <dialog> support');
+  const nav = h.indexOf('<nav class="site-nav"');
+  assert.ok(h.indexOf('</ul>', nav) < h.indexOf('id="explore-btn"') && h.indexOf('id="explore-btn"') < h.indexOf('id="theme-toggle"'), 'button sits between ul.nav-links and #theme-toggle');
+  const dlg = h.match(/<dialog id="explore-drawer" aria-labelledby="explore-title">([\s\S]*?)<\/dialog>/);
+  assert.ok(dlg, 'native dialog');
+  const s = dlg[1];
+  assert.doesNotMatch(s, /\shidden[\s>]/, 'nothing inside the dialog uses hidden');
+  assert.match(s, /<h2 id="explore-title">Explore my work<\/h2>/);
+  const close = s.match(/<button id="explore-close"[^>]*>/)[0];
+  assert.ok(close.includes('type="button"') && close.includes('aria-label="Close explore panel"'));
+  assert.match(s, /<p class="console-intro">Run a command or ask a question\. Answers come from this page \(no AI model, nothing leaves your browser\)\.<\/p>/);
+  assert.match(s, /<form id="console-form">/);
   const input = s.match(/<input[^>]*id="console-input"[^>]*>/)[0];
   for (const needle of ['type="text"', 'autocomplete="off"', 'autocapitalize="off"', 'spellcheck="false"', 'maxlength="200"', 'aria-keyshortcuts="Control+K Meta+K"']) assert.ok(input.includes(needle), needle);
   assert.match(s, /<label for="console-input" class="sr-only">Ask a question or run a command<\/label>/);
   assert.match(s, /<button type="submit"[^>]*>Run<\/button>/);
   const chips = s.match(/<div id="console-chips"[^>]*>/)[0];
-  assert.ok(/role="group"/.test(chips) && /aria-label="Example commands"/.test(chips) && /\shidden[\s>]/.test(chips));
-  assert.match(s, /<small class="console-hint"[^>]*\shidden[\s>]/);
+  assert.ok(/role="group"/.test(chips) && /aria-label="Example commands"/.test(chips));
+  assert.match(s, /<small class="console-hint">[^<]*Ctrl\/Cmd\+K[^<]*Esc[^<]*<\/small>/);
   const out = s.match(/<div id="console-output"[^>]*>/)[0];
   for (const needle of ['role="log"', 'aria-live="polite"', 'aria-relevant="additions"', 'aria-label="Console output"', 'data-empty="true"']) assert.ok(out.includes(needle), needle);
-  assert.doesNotMatch(out, /hidden|tabindex/, 'live region is never hidden and starts without tabindex');
+  assert.doesNotMatch(out, /hidden|tabindex/, 'live region starts without tabindex');
+  assert.ok(h.indexOf('<dialog') > h.indexOf('</main>') && h.indexOf('<dialog') < h.indexOf('src="assets/js/ui.js"'), 'dialog after main, before scripts');
   const i = h.indexOf('href="style/effects.css"');
   assert.ok(i > -1 && h.indexOf('href="style/console.css"') > i, 'console.css after effects.css');
   assert.ok(h.indexOf('<script type="module" src="assets/js/console.js"></script>') > h.indexOf('src="assets/js/fx.js"'));
-  assert.ok(h.indexOf('id="console"') < h.indexOf('id="summary"'));
 });
 
 // ---------- static checks on the new JS/CSS
-test('C-17 console-engine.js is pure; console.js is safe, ordered, guarded', () => {
+test('C-17 console-engine.js is pure; console.js drawer glue is safe, ordered, guarded', () => {
   const eng = read('assets/js/console-engine.js');
   assert.doesNotMatch(eng, /\bdocument\b|\bwindow\b|\blocalStorage\b|\bfetch\s*\(|innerHTML|\beval\s*\(|new Function/, 'engine has no DOM/network');
   assert.match(eng, /from '\.\/lib\.js'/);
@@ -336,33 +345,60 @@ test('C-17 console-engine.js is pure; console.js is safe, ordered, guarded', () 
   const iSubmit = js.indexOf("addEventListener('submit'");
   const iReveal = js.search(/\.hidden\s*=\s*false/);
   const iFetch = js.indexOf("fetch('data/projects.json'");
-  assert.ok(iBuild > -1 && iSubmit > iBuild && iReveal > iSubmit && iFetch > iReveal, `init order build(${iBuild}) < submit(${iSubmit}) < reveal(${iReveal}) < fetch(${iFetch})`);
+  assert.ok(iBuild > -1 && iSubmit > iBuild && iReveal > iSubmit && iFetch > iReveal, `init order build(${iBuild}) < submit(${iSubmit}) < reveal button(${iReveal}) < fetch(${iFetch})`);
   assert.match(js, /submit'[\s\S]{0,200}preventDefault\(\)/, 'submit always preventDefault');
-  for (const needle of ['ctrlKey', 'metaKey', 'defaultPrevented', 'isComposing', 'altKey', 'shiftKey', "'Tab'", "'Escape'", "'ArrowUp'", "'ArrowDown'", 'data-empty', 'tabindex', 'prefers-reduced-motion', 'complete(']) assert.ok(js.includes(needle), 'console.js: ' + needle);
+  for (const needle of ['ctrlKey', 'metaKey', 'defaultPrevented', 'isComposing', 'altKey', 'shiftKey', "'Tab'", "'ArrowUp'", "'ArrowDown'", 'data-empty', 'tabindex', 'complete(', 'showModal', "addEventListener('close'", 'explore-open', 'aria-expanded', 'getBoundingClientRect', 'explore-btn', 'explore-close', 'explore-drawer']) assert.ok(js.includes(needle), 'console.js: ' + needle);
+  assert.match(js, /typeof\s+\w+\.showModal\s*===\s*'function'/, 'dialog support is feature-detected');
+  assert.match(js, /startsWith\('#'\)/, 'fragment links close the drawer');
+  assert.doesNotMatch(js, /key\s*===\s*['"]Escape['"]/, 'Escape is the native dialog close: no clear-on-Escape logic');
   assert.doesNotMatch(js, /key\s*===\s*['"]\/['"]/, 'no single-character "/" shortcut');
   assert.match(js, /if\s*\(\s*!\s*\w+\s*\|\|\s*!\s*\w+/, 'bails out when elements are missing');
   assert.match(js, /\.ok\b/, 'non-OK fetch responses are handled');
 });
 
-test('C-18 console.css: tokens only, monospace, collapsed live region, sr-only, print', () => {
+test('C-18 console.css: drawer contract, tokens only, scoped, collapsed output, print', () => {
   assert.ok(existsSync(join(root, 'style/console.css')));
   const c = read('style/console.css');
-  assert.ok(c.split('\n').length <= 220, 'compact');
+  assert.ok(c.split('\n').length <= 260, 'compact');
   assert.doesNotMatch(c, /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/, 'no colour literals: tokens only');
   const used = new Set([...c.matchAll(/var\(--([\w-]+)/g)].map((m) => m[1]));
-  for (const t of used) assert.ok(['text', 'muted', 'link', 'accent', 'bg', 'surface', 'border', 'radius'].includes(t), 'allowed token --' + t);
+  for (const tk of used) assert.ok(['text', 'muted', 'link', 'accent', 'bg', 'surface', 'border', 'radius', 'hover'].includes(tk), 'allowed token --' + tk);
   assert.match(c, /monospace/);
   assert.doesNotMatch(c, /backdrop-filter|background-attachment|@import|url\(/);
-  assert.match(c, /#console\s+\.sr-only\s*\{[^}]*clip:\s*rect\(0,\s*0,\s*0,\s*0\)[^}]*\}/);
-  assert.doesNotMatch(c.match(/#console\s+\.sr-only\s*\{[^}]*\}/)[0], /display:\s*none|visibility:\s*hidden/);
-  const collapsed = c.match(/#console-output\[data-empty="true"\]\s*\{([^}]*)\}/);
-  assert.ok(collapsed, 'collapsed state rule');
-  assert.match(collapsed[1], /height:\s*0/);
-  assert.doesNotMatch(collapsed[1], /display:\s*none|visibility:\s*hidden/);
-  assert.match(c, /#console-output\s*\{[^}]*background(-color)?:\s*var\(--bg\)/, 'solid --bg panel keeps the tested contrast');
+  assert.doesNotMatch(c, /#console(?![\w-])/, 'no rule may depend on the removed #console ancestor');
+  assert.doesNotMatch(c, /entry-links/, 'obsolete entry-link rules removed');
+  const sr = c.match(/#explore-drawer\s+\.sr-only\s*\{[^}]*\}/);
+  assert.ok(sr && /clip:\s*rect\(0,\s*0,\s*0,\s*0\)/.test(sr[0]) && !/display:\s*none|visibility:\s*hidden/.test(sr[0]), 'drawer-scoped visually-hidden label');
+  assert.match(c, /#explore-drawer:not\(\[open\]\)\s*\{[^}]*display:\s*none/);
+  assert.match(c, /#explore-btn\[hidden\]\s*\{[^}]*display:\s*none\s*!important/);
+  const drawer = c.match(/#explore-drawer\s*\{([^}]*)\}/)[1];
+  assert.match(drawer, /background:\s*var\(--bg\)/, 'solid drawer background');
+  assert.match(drawer, /display:\s*flex/);
+  assert.ok(/height:\s*100vh/.test(drawer) && /height:\s*100dvh/.test(drawer), '100vh fallback + 100dvh');
+  assert.match(drawer, /width:\s*min\(30rem,\s*100vw\)/);
+  assert.match(drawer, /overflow-y:\s*auto/);
+  assert.match(c, /#explore-drawer::backdrop\s*\{[^}]*background:\s*var\(--bg,\s*Canvas\)[^}]*opacity:\s*0?\.6/);
+  assert.match(c, /\.explore-head\s*\{[^}]*position:\s*sticky/);
+  assert.match(drawer, /padding:\s*0\s+1rem\s+1rem/, 'no top padding: nothing scrolls visibly above the sticky head');
+  assert.match(drawer, /scroll-padding-top:\s*4\.5rem/, 'focused/scrolled controls are not hidden under the sticky head');
+  assert.match(c.match(/\.explore-head\s*\{[^}]*\}/)[0], /padding-top:\s*1rem/);
+  const empty = c.match(/#console-output\[data-empty="true"\]\s*\{([^}]*)\}/);
+  assert.ok(empty, 'collapsed state rule');
+  assert.match(empty[1], /flex:\s*0\s+0\s+0/);
+  assert.match(empty[1], /min-height:\s*0/);
+  assert.match(empty[1], /height:\s*0/);
+  assert.doesNotMatch(empty[1], /display:\s*none|visibility:\s*hidden/);
+  const full = c.match(/#console-output:not\(\[data-empty="true"\]\)\s*\{([^}]*)\}/);
+  assert.ok(full && /flex:\s*1\s+1\s+auto/.test(full[1]) && /min-height:\s*8rem/.test(full[1]), 'non-empty output grows');
+  assert.match(c, /#console-output\s*\{[^}]*background(-color)?:\s*var\(--bg\)/, 'solid --bg output panel keeps the tested contrast');
   assert.match(c, /#console-input[^{]*\{[^}]*font-size:\s*(1rem|16px|1\.\d+rem)/, 'input >= 16px');
-  assert.match(c, /@media\s+print\s*\{[\s\S]*#console\s*\{[^}]*display:\s*none/);
-  assert.match(c, /@media[^{]*max-width[^{]*\{[\s\S]*#console-form/, 'small-screen layout rule');
+  const mo = c.indexOf('@media (prefers-reduced-motion: no-preference)');
+  assert.ok(mo > -1, 'slide-in lives in a no-preference media query');
+  assert.doesNotMatch(c.slice(0, mo), /animation|transition|@keyframes/, 'nothing animates outside the no-preference query');
+  assert.match(c, /\.explore-label\s*\{[^}]*display:\s*none/, 'icon-only on small screens');
+  assert.match(c, /@media\s*\(min-width:\s*760px\)[\s\S]*\.explore-btn/, 'pill with label on wide screens');
+  assert.match(c, /@media\s*\(max-width:\s*720px\)[\s\S]*#explore-drawer[\s\S]*#console-form/, 'small-screen layout rules');
+  assert.match(c, /@media\s+print\s*\{[\s\S]*#explore-drawer,\s*#explore-drawer::backdrop,\s*#explore-btn\s*\{[^}]*display:\s*none\s*!important/);
 });
 
 // ---------- Revision 5: validator findings
