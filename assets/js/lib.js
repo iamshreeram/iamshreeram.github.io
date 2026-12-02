@@ -11,7 +11,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const GITHUB_HOST = 'github.com';
 const DEFAULT_TOPIC = 'portfolio';
 const TEXT_FIELDS = ['title', 'description', 'url', 'repo', 'date', 'source'];
-const OPTIONAL_FIELDS = ['url', 'repo', 'date', 'source', 'tags', 'featured', 'details'];
+const OPTIONAL_FIELDS = ['url', 'repo', 'date', 'source', 'tags', 'featured', 'details', 'private'];
 
 /**
  * @param {unknown} value
@@ -117,7 +117,8 @@ export function isSafeUrl(value) {
 
 /**
  * Validates one project object against the data contract.
- * A project needs a title, a description and at least one safe link (url or repo).
+ * A project needs a title, a description and at least one safe link (url or repo),
+ * unless it is marked private (private === true).
  * @param {unknown} project
  * @returns {{ok: boolean, errors: string[]}}
  */
@@ -136,7 +137,11 @@ export function validateProject(project) {
   const repoIsSafe = hasRepo && isSafeUrl(project.repo);
   if (hasUrl && !urlIsSafe) errors.push('url must be a safe http(s) link');
   if (hasRepo && !repoIsSafe) errors.push('repo must be a safe http(s) link');
-  if (!urlIsSafe && !repoIsSafe) errors.push('a url or repo http(s) link is required');
+  const isPrivate = project.private === true;
+  if (!urlIsSafe && !repoIsSafe && !isPrivate) errors.push('a url or repo http(s) link is required');
+  if (project.private != null && typeof project.private !== 'boolean') {
+    errors.push('private must be a boolean');
+  }
 
   if (project.date != null && !isValidDate(project.date)) {
     errors.push('date must be in YYYY-MM format');

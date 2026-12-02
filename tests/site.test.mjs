@@ -97,11 +97,26 @@ test('index.html: your original content is preserved (and fixes kept)', () => {
   assert.match(h, /<noscript>[\s\S]*?github\.com\/iamshreeram[\s\S]*?<\/noscript>/);
 });
 
-test('index.html: removed items stay removed (photos site, back-to-top); plain sections', () => {
+test('index.html: removed items stay removed (photos site, back-to-top)', () => {
   const h = html();
   assert.doesNotMatch(h, /shreeram\.photos|fa-camera/i, 'photography site is not reachable');
   assert.doesNotMatch(h, /Back to top|href="#top"/i, 'no back-to-top link (sticky nav covers it)');
-  assert.doesNotMatch(css(), /#ops-list[^{]*\{[^}]*(border|background)/, 'ops list is a plain list like every other section');
+});
+
+test('CSS: EVERY section is a box, projects included (owner asked for boxes on all sections)', () => {
+  const c = css();
+  const rules = [...c.matchAll(/(?:^|\n)main section\s*\{([^}]*)\}/g)].map((m) => m[1]);
+  const box = rules.find((r) => /border:\s*1px solid var\(--border\)/.test(r));
+  assert.ok(box, 'one shared rule: main section { border: 1px solid var(--border); ... }');
+  assert.match(box, /background:\s*var\(--surface\)/);
+  assert.match(box, /border-radius:\s*var\(--radius\)/);
+  assert.match(box, /padding:\s*\d+px\s+\d+px/);
+  assert.doesNotMatch(c, /main section:not\(/, 'no section is exempt from the box');
+  assert.doesNotMatch(c, /#ops-list\.bullets\s*\{/, 'no special box only for ops: all sections share one rule');
+  assert.match(c, /#projects\s+\.card\s*\{[^}]*background:\s*var\(--bg\)/, 'cards inside the projects box keep contrast against it');
+  const h = html();
+  for (const id of ['summary', 'operations', 'publication', 'skills', 'projects', 'education', 'interests']) assert.match(h, new RegExp(`<section[^>]*id="${id}"`), id);
+  assert.match(blockAfter(c, /@media\s+print\s*\{/), /main section/, 'print removes the boxes');
 });
 
 test('index.html: SRE section sourced from the owner\'s own old text', () => {
@@ -197,7 +212,7 @@ test('projects.js: renders accessible cards, safe links, no rows', () => {
   assert.doesNotMatch(s, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|new Function/);
   assert.match(s, /GITHUB_USER\s*=\s*['"]iamshreeram['"]/);
   assert.match(s, /GITHUB_TOPIC\s*=\s*['"]portfolio['"]/);
-  for (const t of ['card', 'card-title', 'card-meta', 'card-list', 'card-links', 'btn', 'noopener noreferrer', 'isSafeUrl', 'Maven repo', 'Source code', 'Live site', 'h3']) assert.ok(s.includes(t), 'projects.js missing ' + t);
+  for (const t of ['card', 'card-title', 'card-meta', 'card-list', 'card-links', 'btn', 'noopener noreferrer', 'isSafeUrl', 'Maven repo', 'Source code', 'Live site', 'h3', 'Private repository', 'badge']) assert.ok(s.includes(t), 'projects.js missing ' + t);
   assert.doesNotMatch(s, /col-6|'grid'/, 'old row markup removed');
   assert.ok(s.split('\n').length < 160);
   for (const m of s.matchAll(/fetch\(\s*['"`]([^'"`]+)['"`]/g)) if (!/^https:\/\/api\.github\.com\//.test(m[1])) assert.ok(!m[1].startsWith('/'));
@@ -208,7 +223,7 @@ test('projects.js: renders accessible cards, safe links, no rows', () => {
 
 test('README: short, explains adding a project', () => {
   const md = read('README.md');
-  for (const re of [/data\/projects\.json/, /details/, /topic/i, /portfolio/, /node --test/, /http\.server/, /Budget Buyers/]) assert.match(md, re);
+  for (const re of [/data\/projects\.json/, /details/, /topic/i, /portfolio/, /node --test/, /http\.server/, /Budget Buyers/, /\bprivate\b/i]) assert.match(md, re);
   assert.doesNotMatch(md, /gallery|add\.html|check-links|script\.js|shreeram\.us|same title/i);
   assert.ok(md.split('\n').length < 70);
 });

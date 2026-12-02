@@ -136,3 +136,28 @@ test('details: optional array of non-empty strings, trimmed, never mutates', () 
   assert.equal('details' in r.projects[1], false, 'empty details omitted');
   assert.equal(JSON.stringify(input), snap);
 });
+
+test('private projects: no link required, flag must be boolean, nothing mutated', () => {
+  const priv = { title: 'Hidden', description: 'Closed-source project.', private: true };
+  assert.equal(validateProject(priv).ok, true, 'private without a link is valid');
+  assert.equal(validateProject({ title: 'X', description: 'd' }).ok, false, 'public projects still need a link');
+  assert.equal(validateProject({ ...priv, private: 'yes' }).ok, false);
+  assert.equal(validateProject({ ...priv, private: false }).ok, false, 'private:false without a link is still invalid');
+  assert.equal(validateProject({ ...priv, url: 'javascript:alert(1)' }).ok, false, 'an unsafe link is rejected even for private');
+  const input = [priv, { ...good, title: 'Public one' }];
+  const snap = JSON.stringify(input);
+  const r = normalizeProjects(input);
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.projects.length, 2);
+  assert.equal(r.projects.find((p) => p.title === 'Hidden').private, true);
+  assert.equal(JSON.stringify(input), snap);
+});
+
+test('private projects survive mergeProjects with GitHub extras (no link key to collide on)', () => {
+  const priv = { title: 'Hidden', description: 'Closed.', private: true };
+  const extra = normalizeProjects([{ title: 'Extra', description: 'e', repo: 'https://github.com/x/extra' }]).projects;
+  const merged = mergeProjects([priv], extra);
+  assert.deepEqual(merged.map((p) => p.title).sort(), ['Extra', 'Hidden']);
+  // Link-less entries have no key to collide on, so merge never drops them; duplicate titles are already removed by normalizeProjects.
+  assert.equal(mergeProjects([priv], [priv]).length, 2);
+});
