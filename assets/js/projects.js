@@ -41,6 +41,9 @@ function linkButton(label, href, title) {
 }
 
 function buildLinks(project) {
+  if (project.private === true) {
+    return [el('span', { className: 'badge', text: 'Private repository' })];
+  }
   const links = [];
   if (isSafeUrl(project.url)) {
     const isPackage = new URL(project.url).hostname === 'mvnrepository.com';

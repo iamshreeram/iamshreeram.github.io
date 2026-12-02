@@ -35,8 +35,9 @@ Open http://localhost:8000. `file://` cannot load `data/projects.json`, so use a
 | `repo`        | one of   | Source link, `http(s)` only    |
 | `date`        | no       | `YYYY-MM`, shown as `Mon YYYY` |
 | `featured`    | no       | `true` sorts the project first |
+| `private`     | no       | `true`: closed source, no link, shows a "Private repository" badge |
 
-At least one of `url` or `repo` is required. Invalid entries are skipped.
+One of `url` or `repo` is required unless `private` is `true`. Invalid entries are skipped.
 
 ```json
 { "title": "Example", "description": "Short summary.", "details": ["First point"],

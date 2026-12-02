@@ -213,12 +213,13 @@ ul.nav-links a[aria-current="true"] {
 .icon-btn:hover { background: var(--hover); }
 
 /* 6. Main layout */
-main.container { padding-bottom: 8px; }
-main section { scroll-margin-top: 72px; padding: 20px 0; min-width: 0; }
-main > section,
-.two-col { border-bottom: 1px solid var(--border); }
-.two-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; }
-.two-col > section { border-bottom: 0; }
+main.container { padding-top: 20px; padding-bottom: 8px; }
+/* Every section is a box; the project cards inside #projects are lighter boxes. */
+main section {
+  scroll-margin-top: 72px; min-width: 0; margin: 0 0 20px; padding: 20px 24px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+}
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 20px; }
 
 /* 7. Headings, text, bullets, skills */
 h2 {
@@ -266,7 +267,7 @@ ul.skills strong { font-weight: 700; }
 /* 8. Project cards */
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 16px;
 }
 .card {
@@ -308,6 +309,12 @@ ul.skills strong { font-weight: 700; }
 }
 .btn:hover { background: var(--link); color: var(--surface); }
 
+#projects .card { background: var(--bg); }
+.badge {
+  display: inline-flex; align-items: center; padding: 6px 14px; border: 1px dashed var(--border);
+  border-radius: 999px; color: var(--muted); font-size: 0.85rem; font-weight: 700;
+}
+
 /* 10. Footer */
 footer.site-footer {
   margin-top: 16px;
@@ -344,13 +351,14 @@ footer.site-footer p { margin: 0; }
 @media (min-width: 760px) {
   body { font-size: 16px; }
   .container { padding-left: 24px; padding-right: 24px; }
-  .two-col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .two-col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
 }
 @media (max-width: 720px) {
   .header-inner { flex-direction: column; align-items: flex-start; }
   .identity h1 { font-size: 2.25rem; }
   ul.contact { width: 100%; }
   .two-col { grid-template-columns: minmax(0, 1fr); }
+  main section { padding: 16px; }
   .container { padding-left: 16px; padding-right: 16px; }
   ul.skills li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
@@ -374,6 +382,7 @@ footer.site-footer p { margin: 0; }
   }
   html, html[data-theme], html:not([data-theme="light"]) { --text: #000000; --muted: #333333; --link: #000000; --border: #999999; }
   header.site-header { border-radius: 0; border-bottom: 2px solid #000000; }
+  main section { border: 0; background: transparent; padding: 12px 0; margin: 0; }
   .reveal-ready main section { opacity: 1 !important; transform: none !important; }
   .site-nav,
   .skip-link,

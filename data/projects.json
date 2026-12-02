@@ -1,5 +1,72 @@
 [
   {
+    "title": "Quill - AI writing assistant for your clipboard",
+    "description": "Lightweight system-wide text rewriter driven by a keyboard shortcut.",
+    "details": [
+      "Copy text, press a shortcut, and the clipboard is replaced with a rewritten version you can paste anywhere.",
+      "Three modes: an AI service with an Anthropic-compatible API, a local Ollama model so text stays on the machine, or an offline grammar fixer built on harper-core.",
+      "Picks a mode automatically or can be forced from the command line; optional local writing-style context.",
+      "Written in Rust."
+    ],
+    "repo": "https://github.com/iamshreeram/quill",
+    "date": "2026-10"
+  },
+  {
+    "title": "Video Convertor - MKV to MP4 in your browser",
+    "description": "Local-first media tools that run entirely in the browser.",
+    "details": [
+      "Converts MKV to MP4 with no upload: files are read and converted inside the browser tab and never leave the device.",
+      "A remuxer written in Rust and compiled to WebAssembly: video and audio packets are copied into an MP4 container without re-encoding, so the result is lossless and fast.",
+      "Served with a strict Content Security Policy; try it from the live site."
+    ],
+    "url": "https://iamshreeram.github.io/video-convertor/",
+    "repo": "https://github.com/iamshreeram/video-convertor",
+    "date": "2026-10"
+  },
+  {
+    "title": "Zot - Meeting transcriber and AI assistant",
+    "description": "Self-hosted bot that joins video meetings, transcribes them live and summarizes them.",
+    "details": [
+      "Joins Zoom or Microsoft Teams calls, transcribes speech in real time and attributes it to speakers.",
+      "Generates one-click AI meeting summaries and answers @mentions with an LLM, optionally speaking the reply aloud with voice-cloning text-to-speech.",
+      "Web UI built with FastAPI and HTMX; runs headless on a server, from a browser tab or on a local machine, with SQLite storage, role-based login and Docker packaging."
+    ],
+    "private": true,
+    "date": "2026-03"
+  },
+  {
+    "title": "UVE - Lightweight UV environment manager",
+    "description": "Fast, conda-like workflow manager for Python virtual environments built on uv.",
+    "details": [
+      "Keeps project setup, isolation and switching between Python environments effortless for modern dev workflows.",
+      "Designed for speed, efficiency and zero bloat; a single Go binary built around uv.",
+      "Published with releases, CI and an Apache-2.0 license."
+    ],
+    "repo": "https://github.com/iamshreeram/uve",
+    "date": "2025-06"
+  },
+  {
+    "title": "Vox - Voice-to-text desktop app",
+    "description": "Cross-platform speech-to-text app: press a shortcut, speak, and the text is typed for you.",
+    "details": [
+      "Built with Tauri, Rust, React and TypeScript for macOS, Windows and Linux.",
+      "Press a shortcut, speak, and the text is pasted into whatever app is active; speech is transcribed locally with models you install, so it works offline.",
+      "Optional AI cleanup of the transcript, cleanup of filler words, searchable local dictation history, and optional voice commands."
+    ],
+    "private": true,
+    "date": "2025-02"
+  },
+  {
+    "title": "Context Builder - Context trees for any scenario",
+    "description": "Go application to build, manage and visualize hierarchical context trees.",
+    "details": [
+      "Define contexts and the relationships between them, then add, edit, delete and view the resulting tree.",
+      "Use it for troubleshooting (map causes to find the root cause), knowledge management and process mapping."
+    ],
+    "repo": "https://github.com/iamshreeram/context-builder",
+    "date": "2024-05"
+  },
+  {
     "title": "Prebinder - Workflow engine for runnable docs",
     "description": "Workflow engine that automatically generates runnable docs.",
     "details": [
@@ -9,8 +76,7 @@
       "Prebinder, created for 2019 PandasHack, won the hackathon."
     ],
     "repo": "https://github.com/iamshreeram/prebinder",
-    "date": "2019-06",
-    "featured": true
+    "date": "2019-06"
   },
   {
     "title": "NBScraper - Scraper for Nobroker",
