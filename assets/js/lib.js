@@ -348,3 +348,16 @@ export function mergeProjects(curated, extra) {
   }
   return merged;
 }
+
+/** Accent colours the palette may apply. Anything else falls back to 'green'. */
+export const ACCENTS = Object.freeze(['green', 'blue', 'violet', 'amber', 'rose']);
+
+/**
+ * Returns the accent if it is one of ACCENTS, otherwise 'green'.
+ * Only exact string matches are accepted; never throws.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function normalizeAccent(value) {
+  return typeof value === 'string' && ACCENTS.includes(value) ? value : 'green';
+}

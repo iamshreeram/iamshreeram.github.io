@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;var a=localStorage.getItem('accent');if(['blue','violet','amber','rose'].indexOf(a)>-1)document.documentElement.dataset.accent=a}catch(e){}</script>
 <title>Shreeram Vaidhyanathan - Site Reliability Engineer</title>
 <meta name="description" content="Shreeram Vaidhyanathan - Site Reliability Engineer, Performance Consultant and Machine Learning Enthusiast. Open projects, publication and skills.">
 <meta name="keywords" content="shreeram, shreeram.us, shreeram vaidhyanathan, photography, violin, genetic algorithm, iamshreeram">
@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400&display=swap" rel="stylesheet">
 <link href="style/style.css" rel="stylesheet">
+<link href="style/effects.css" rel="stylesheet">
 <link href="https://maxcdn.bootstrapcdn.com/font-awesome/4.6.3/css/font-awesome.min.css" rel="stylesheet" integrity="sha384-T8Gy5hrqNKT+hzMclPo118YTQO6cYprQmhrYwIiQ/3axmI1hQomh7Ud2hPOy8SP1" crossorigin="anonymous">
 </head>
 <body>
@@ -47,6 +48,17 @@
       <li><a href="#education">Education</a></li>
     </ul>
     <button id="theme-toggle" class="icon-btn" type="button" aria-label="Dark theme" aria-pressed="false"><i class="fa fa-moon-o" aria-hidden="true"></i></button>
+    <button id="palette-btn" class="icon-btn" type="button" aria-label="Choose accent color" aria-expanded="false" aria-controls="palette-pop"><i class="fa fa-paint-brush" aria-hidden="true"></i></button>
+    <div id="palette-pop" hidden>
+      <div class="palette-title">Accent color</div>
+      <div class="swatches" role="radiogroup" aria-label="Accent color">
+        <button type="button" role="radio" class="swatch" data-accent="green" aria-checked="true" tabindex="0" aria-label="Green accent"></button>
+        <button type="button" role="radio" class="swatch" data-accent="blue" aria-checked="false" tabindex="-1" aria-label="Blue accent"></button>
+        <button type="button" role="radio" class="swatch" data-accent="violet" aria-checked="false" tabindex="-1" aria-label="Violet accent"></button>
+        <button type="button" role="radio" class="swatch" data-accent="amber" aria-checked="false" tabindex="-1" aria-label="Amber accent"></button>
+        <button type="button" role="radio" class="swatch" data-accent="rose" aria-checked="false" tabindex="-1" aria-label="Rose accent"></button>
+      </div>
+    </div>
   </div>
 </nav>
 
@@ -144,5 +156,7 @@
 
 <script type="module" src="assets/js/ui.js"></script>
 <script type="module" src="assets/js/projects.js"></script>
+<script type="module" src="assets/js/palette.js"></script>
+<script type="module" src="assets/js/fx.js"></script>
 </body>
 </html>

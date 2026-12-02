@@ -7,8 +7,8 @@ Operations summary and projects loaded from `data/projects.json` and GitHub.
 
 ```
 index.html            page
-style/style.css       styles (light/dark themes, mobile, print)
-assets/js/            lib.js (validation, no DOM), projects.js (cards), ui.js (theme, nav, reveal)
+style/*.css           styles: style.css (themes, mobile, print), effects.css (accents, glass, sheen)
+assets/js/            lib.js (no DOM), projects.js, ui.js (theme, nav), palette.js (accents), fx.js (sheen)
 data/projects.json    curated projects
 resume.pdf            résumé linked from the header
 tests/                node:test checks
