@@ -36,9 +36,9 @@ function blockAfter(src, startRe) {
 }
 
 test('files: modernised original; old strobe script and redesign leftovers gone', () => {
-  for (const f of ['index.html', 'style/style.css', 'assets/js/lib.js', 'assets/js/projects.js', 'assets/js/ui.js', 'data/projects.json', 'resume.pdf', 'favicon.ico']) assert.ok(existsSync(join(root, f)), f);
+  for (const f of ['index.html', 'style/style.css', 'style/effects.css', 'assets/js/lib.js', 'assets/js/projects.js', 'assets/js/ui.js', 'assets/js/palette.js', 'assets/js/fx.js', 'data/projects.json', 'resume.pdf', 'favicon.ico']) assert.ok(existsSync(join(root, f)), f);
   for (const f of ['script.js', 'assets/css', 'assets/js/common.js', 'gallery.html', 'add.html', 'docs', 'scripts']) assert.equal(existsSync(join(root, f)), false, f + ' must not exist');
-  assert.deepEqual(readdirSync(join(root, 'assets/js')).sort(), ['lib.js', 'projects.js', 'ui.js']);
+  assert.deepEqual(readdirSync(join(root, 'assets/js')).sort(), ['fx.js', 'lib.js', 'palette.js', 'projects.js', 'ui.js']);
 });
 
 test('index.html: head (charset, viewport, SEO/social, fonts without @import, pre-paint theme)', () => {
@@ -71,7 +71,7 @@ test('index.html: structure, landmarks and accessibility', () => {
   const targets = [...nav[1].matchAll(/href="#([\w-]+)"/g)].map((m) => m[1]);
   assert.deepEqual(targets, ['summary', 'operations', 'skills', 'projects', 'education']);
   for (const t of [...targets, 'publication', 'interests']) assert.match(h, new RegExp(`<section[^>]*id="${t}"`), 'section #' + t);
-  assert.match(h, /<button id="theme-toggle" class="icon-btn" type="button" aria-label="Dark theme" aria-pressed="false"/);
+  assert.match(h, /<button id="theme-toggle" class="icon-btn" type="button" aria-label="Dark theme" aria-pressed="true"><i class="fa fa-sun-o"/);
   assert.match(h, /id="year"/);
   assert.match(h, /<h2[^>]*>\s*Open Projects\s*<\/h2>/);
   assert.doesNotMatch(h, /<h1[^>]*class="section"/);

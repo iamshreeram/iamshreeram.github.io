@@ -8,14 +8,6 @@ const reducedQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-mot
 const toggle = document.getElementById('theme-toggle');
 const canObserve = 'IntersectionObserver' in window;
 
-function savedTheme() {
-  try {
-    return localStorage.getItem('theme');
-  } catch (e) {
-    return null;
-  }
-}
-
 function saveTheme(value) {
   try {
     localStorage.setItem('theme', value);
@@ -51,11 +43,10 @@ function setupTheme() {
     });
   }
   if (darkQuery) {
-    const onSystemChange = () => {
-      if (savedTheme() !== null) return; // the user's own choice wins
-      delete root.dataset.theme;
-      syncToggle();
-    };
+    // Dark is the default and the head script always sets data-theme, so an OS
+    // change never switches the page; this only keeps the toggle honest if the
+    // attribute is somehow absent.
+    const onSystemChange = () => syncToggle();
     if (darkQuery.addEventListener) darkQuery.addEventListener('change', onSystemChange);
     else if (darkQuery.addListener) darkQuery.addListener(onSystemChange);
   }

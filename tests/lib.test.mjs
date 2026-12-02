@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isSafeUrl, validateProject, normalizeProjects, sortProjects,
-  formatDate, githubReposToProjects, linkKey, mergeProjects,
+  formatDate, githubReposToProjects, linkKey, mergeProjects, ACCENTS, normalizeAccent,
 } from '../assets/js/lib.js';
 
 const good = { title: 'A', description: 'd', repo: 'https://github.com/x/a' };
@@ -160,4 +160,12 @@ test('private projects survive mergeProjects with GitHub extras (no link key to 
   assert.deepEqual(merged.map((p) => p.title).sort(), ['Extra', 'Hidden']);
   // Link-less entries have no key to collide on, so merge never drops them; duplicate titles are already removed by normalizeProjects.
   assert.equal(mergeProjects([priv], [priv]).length, 2);
+});
+
+test('normalizeAccent: allowlist only, never throws', () => {
+  assert.deepEqual(ACCENTS, ['green', 'blue', 'violet', 'amber', 'rose']);
+  for (const a of ACCENTS) assert.equal(normalizeAccent(a), a);
+  for (const bad of ['BLUE', ' blue', 'x', '', null, undefined, {}, [], 7, true, '__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
+    assert.equal(normalizeAccent(bad), 'green', String(bad));
+  }
 });
