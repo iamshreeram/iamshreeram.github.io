@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
@@ -87,7 +88,7 @@ test('index.html: structure, landmarks and accessibility', () => {
 
 test('index.html: your original content is preserved (and fixes kept)', () => {
   const h = html();
-  for (const t of ['Summary', 'Publication', 'Skills', 'Open Projects', 'Education', 'Interests', 'Anti-Phishing with Genetic Algorithm', 'IEEE INSPEC # - 1174536', 'SASTRA University', 'Bellevue University', 'Hack-a-thons', 'Site Reliability Engineer', 'Performance Consultant', 'Machine Learning Enthusiast', 'Languages', 'Operating Systems', 'DevOps tools', 'Web UI Profiling', 'Compiler Designs', 'Penetration Testing', 'Proficient in Site Reliability Engineering', 'Demonstrates a keen interest in developing scalable decentralized applications']) assert.ok(h.includes(t), 'missing: ' + t);
+  for (const t of ['Summary', 'Publication', 'Skills', 'Open Projects', 'Education', 'Interests', 'Anti-Phishing with Genetic Algorithm', 'IEEE INSPEC # - 1174536', 'SASTRA University', 'Bellevue University', 'Hack-a-thons', 'Site Reliability Engineer', 'Performance Consultant', 'Machine Learning Enthusiast', 'Languages', 'Operating Systems', 'DevOps tools', 'Web UI Profiling', 'Compiler Designs', 'Penetration Testing']) assert.ok(h.includes(t), 'missing: ' + t);
   for (const u of ['https://github.com/iamshreeram', 'https://www.linkedin.com/in/iamshreeram', 'https://www.pinterest.com/iamshreeram/']) assert.ok(h.includes(u), u);
   assert.match(h, /href="resume\.pdf"/);
   assert.match(h, /Fayetteville, AR/);
@@ -119,16 +120,28 @@ test('CSS: EVERY section is a box, projects included (owner asked for boxes on a
   assert.match(blockAfter(c, /@media\s+print\s*\{/), /main section/, 'print removes the boxes');
 });
 
-test('index.html: SRE section sourced from the owner\'s own old text', () => {
-  const h = html();
-  assert.match(h, /<h2[^>]*>\s*Reliability (&amp;|&) Operations\s*<\/h2>/);
-  const m = h.match(/<ul[^>]+id="ops-list"[^>]*>([\s\S]*?)<\/ul>/);
-  assert.ok(m, 'ul#ops-list');
-  const items = [...m[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((x) => x[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
-  assert.equal(items.length, 7);
-  const text = items.join(' ');
-  for (const t of ['Non-functional requirement', 'LoadRunner', 'Performance Center', 'CA LISA', 'JMeter', 'Gatling', 'NeoLoad', 'Wireshark', 'REST', 'memory leaks', 'JVM tuning', 'heap dump', 'thread dump', 'SQL explain', 'AppDynamics', 'New Relic', 'Filebeat', 'Graylog', 'Kibana', 'Grafana', 'Jenkins', 'Docker', 'Vagrant', 'YSlow']) assert.match(text, new RegExp(t, 'i'), t);
-  for (const it of items) assert.doesNotMatch(it, /\b\d+\s?(%|x|ms|k)\b/i, 'no invented metrics');
+function listItems(sectionId) {
+  const m = html().match(new RegExp(`<section id="${sectionId}">([\\s\\S]*?)</section>`));
+  assert.ok(m, sectionId);
+  return [...m[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((x) => x[1].replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim());
+}
+
+test('Summary + Reliability & Operations: SRE (distinguished) positioning, facts taken from the owner\'s resume', () => {
+  assert.match(html(), /<h2[^>]*>\s*Reliability (&amp;|&) Operations\s*<\/h2>/);
+  const summary = listItems('summary');
+  const ops = listItems('operations');
+  assert.equal(summary.length, 6);
+  assert.equal(ops.length, 7);
+  const sText = summary.join(' ');
+  const oText = ops.join(' ');
+  for (const term of ['15+ years', 'Site Reliability Engineering', 'Observability', 'Performance Engineering', 'eBPF', 'OpenTelemetry', 'profiling', 'CI/CD', 'playbooks', 'LLM', '6x', '9x', '400–500 ms to under 50 ms']) assert.ok(sText.includes(term), 'summary missing: ' + term);
+  for (const term of ['Odigos', 'eBPF', 'OpenTelemetry', 'Zymtrace', 'ClickHouse', 'Prometheus', 'root-cause', 'regression', 'Blue/Green', 'Jenkins', 'LoadRunner', 'JMeter', 'Gatling', 'NeoLoad', 'JVM', 'Chaos', 'incident', 'on-call', 'log4j', '100K+', '28K']) assert.ok(oText.toLowerCase().includes(term.toLowerCase()), 'ops missing: ' + term);
+  // every number on the page's two sections must come from the resume (no invented metrics)
+  const allowed = new Set(['15+', '6x', '9x', '400', '500', '50', '100K+', '5,000+', '28K']);
+  for (const n of (sText + ' ' + oText).match(/(?<![A-Za-z0-9])\d[\d,]*[xK]?\+?/g)) assert.ok(allowed.has(n), 'number not in resume: ' + n);
+  // employer and internal system names are intentionally left out (hashed list, so it is not readable here)
+  const blocked = new Set(["943c3eeb252dbd176df2295566dad51a65ddc81165de0df9873a4ae9f7bf09bd", "5528a266f145e52b1909113269d53b17369dfa495d541628c661029da13e9237", "5dd95c98aff2e783a09348f600def0d5e4e476f71e85e9be91de86aab36544cd", "0baf38f5da148c7a98b362afba5da1eb781a443f521ed25b049fe34d4ce5edd2", "8a86c4eecf12446ff273afc03e1b3a09a911d0b7981db1af58cb45c439161295", "316ebcfcefb79adcaa7a8cd564bbd0ace6368f3014ffc0b986a92f1a68fe3597", "e16df6faff65faa48f9801c4bb9d6a2e0f185bd873fe7799388e4942e6a0b2b4", "19e2dac39c1231c4b999b17c7dc77f2be2ab4817ab3784a77782a266c44328a5", "d3db89ac7a0dac541ad83942328366548dec618125f14016428e9533e441f8c7"]);
+  for (const w of (sText + ' ' + oText).toLowerCase().match(/[a-z0-9]+/g)) assert.ok(!blocked.has(createHash('sha256').update(w).digest('hex')), 'blocked name in summary/ops');
 });
 
 test('CSS: design tokens, both themes, brand colour, AA contrast', () => {
