@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;var a=localStorage.getItem('accent');if(['blue','violet','amber','rose'].indexOf(a)>-1)document.documentElement.dataset.accent=a}catch(e){}</script>
+<script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;var a=localStorage.getItem('accent');if(['blue','violet','amber','rose'].indexOf(a)>-1)document.documentElement.dataset.accent=a}catch(e){}if(!document.documentElement.dataset.theme)document.documentElement.dataset.theme='dark';</script>
 <title>Shreeram Vaidhyanathan - Site Reliability Engineer</title>
 <meta name="description" content="Shreeram Vaidhyanathan - Site Reliability Engineer, Performance Consultant and Machine Learning Enthusiast. Open projects, publication and skills.">
 <meta name="keywords" content="shreeram, shreeram.us, shreeram vaidhyanathan, photography, violin, genetic algorithm, iamshreeram">
@@ -47,7 +47,7 @@
       <li><a href="#projects">Projects</a></li>
       <li><a href="#education">Education</a></li>
     </ul>
-    <button id="theme-toggle" class="icon-btn" type="button" aria-label="Dark theme" aria-pressed="false"><i class="fa fa-moon-o" aria-hidden="true"></i></button>
+    <button id="theme-toggle" class="icon-btn" type="button" aria-label="Dark theme" aria-pressed="true"><i class="fa fa-sun-o" aria-hidden="true"></i></button>
     <button id="palette-btn" class="icon-btn" type="button" aria-label="Choose accent color" aria-expanded="false" aria-controls="palette-pop"><i class="fa fa-paint-brush" aria-hidden="true"></i></button>
     <div id="palette-pop" hidden>
       <div class="palette-title">Accent color</div>

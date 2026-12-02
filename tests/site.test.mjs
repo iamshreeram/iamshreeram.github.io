@@ -71,7 +71,7 @@ test('index.html: structure, landmarks and accessibility', () => {
   const targets = [...nav[1].matchAll(/href="#([\w-]+)"/g)].map((m) => m[1]);
   assert.deepEqual(targets, ['summary', 'operations', 'skills', 'projects', 'education']);
   for (const t of [...targets, 'publication', 'interests']) assert.match(h, new RegExp(`<section[^>]*id="${t}"`), 'section #' + t);
-  assert.match(h, /<button id="theme-toggle" class="icon-btn" type="button" aria-label="Dark theme" aria-pressed="false"/);
+  assert.match(h, /<button id="theme-toggle" class="icon-btn" type="button" aria-label="Dark theme" aria-pressed="true"><i class="fa fa-sun-o"/);
   assert.match(h, /id="year"/);
   assert.match(h, /<h2[^>]*>\s*Open Projects\s*<\/h2>/);
   assert.doesNotMatch(h, /<h1[^>]*class="section"/);

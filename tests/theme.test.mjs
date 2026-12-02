@@ -249,3 +249,18 @@ test('T6c fx.js stops a frozen sheen when it becomes disabled; swatch focus is d
   assert.match(read('assets/js/fx.js'), /if \(!enabled\(\)\) \{[^}]*forget\(\)/);
   assert.match(fx(), /\.swatch:focus-visible\s*\{[^}]*outline-offset:\s*4px/);
 });
+
+test('T9 dark is the default theme: head script, toggle markup, ui.js never hands back to the OS', () => {
+  const h = html();
+  const head = h.match(/<script>(try\{[\s\S]*?)<\/script>/)[1];
+  assert.ok(head.includes("if(t==='dark'||t==='light')document.documentElement.dataset.theme=t"), 'saved choice still applied');
+  const afterCatch = head.slice(head.lastIndexOf('catch(e){}'));
+  assert.ok(afterCatch.includes("if(!document.documentElement.dataset.theme)document.documentElement.dataset.theme='dark'"), 'falls back to dark after the try/catch (covers missing, invalid and blocked storage)');
+  assert.match(h, /id="theme-toggle"[^>]*aria-pressed="true"[^>]*><i class="fa fa-sun-o"/, 'static toggle state matches the dark default');
+  const ui = read('assets/js/ui.js');
+  assert.doesNotMatch(ui, /delete\s+root\.dataset\.theme/, 'a system theme change must not drop the data-theme attribute');
+  assert.doesNotMatch(ui, /savedTheme/, 'unused savedTheme() removed');
+  assert.match(ui, /localStorage\.setItem\('theme'/, 'toggle still persists the choice');
+  assert.match(html(), /data-accent="green"[^>]*aria-checked="true"/, 'green stays the default accent');
+  assert.doesNotMatch(h, /<html[^>]*data-accent/, 'no accent attribute by default (green lives in style.css)');
+});
