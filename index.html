@@ -17,6 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400&display=swap" rel="stylesheet">
 <link href="style/style.css" rel="stylesheet">
 <link href="style/effects.css" rel="stylesheet">
+<link href="style/console.css" rel="stylesheet">
 <link href="https://maxcdn.bootstrapcdn.com/font-awesome/4.6.3/css/font-awesome.min.css" rel="stylesheet" integrity="sha384-T8Gy5hrqNKT+hzMclPo118YTQO6cYprQmhrYwIiQ/3axmI1hQomh7Ud2hPOy8SP1" crossorigin="anonymous">
 </head>
 <body>
@@ -63,6 +64,26 @@
 </nav>
 
 <main id="main" class="container">
+
+  <section id="console">
+    <h2>Explore my work</h2>
+    <p class="console-intro">Start with what interests you, or ask. Answers come from this page (no AI model, nothing leaves your browser).</p>
+    <ul class="entry-links">
+      <li><a href="#projects">What I built</a></li>
+      <li><a href="#operations">How I run production</a></li>
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="resume.pdf">Résumé</a></li>
+    </ul>
+    <form id="console-form" hidden>
+      <label for="console-input" class="sr-only">Ask a question or run a command</label>
+      <span class="console-prompt" aria-hidden="true">$</span>
+      <input id="console-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Try: whoami, ls projects, or ask about eBPF" aria-keyshortcuts="Control+K Meta+K">
+      <button type="submit">Run</button>
+    </form>
+    <div id="console-chips" role="group" aria-label="Example commands" hidden></div>
+    <small class="console-hint" hidden>Tip: press Ctrl/Cmd+K anywhere to jump here.</small>
+    <div id="console-output" role="log" aria-live="polite" aria-relevant="additions" aria-label="Console output" data-empty="true"></div>
+  </section>
 
   <section id="summary">
     <h2>Summary</h2>
@@ -158,5 +179,6 @@
 <script type="module" src="assets/js/projects.js"></script>
 <script type="module" src="assets/js/palette.js"></script>
 <script type="module" src="assets/js/fx.js"></script>
+<script type="module" src="assets/js/console.js"></script>
 </body>
 </html>

@@ -36,9 +36,9 @@ function blockAfter(src, startRe) {
 }
 
 test('files: modernised original; old strobe script and redesign leftovers gone', () => {
-  for (const f of ['index.html', 'style/style.css', 'style/effects.css', 'assets/js/lib.js', 'assets/js/projects.js', 'assets/js/ui.js', 'assets/js/palette.js', 'assets/js/fx.js', 'data/projects.json', 'resume.pdf', 'favicon.ico']) assert.ok(existsSync(join(root, f)), f);
+  for (const f of ['index.html', 'style/style.css', 'style/effects.css', 'style/console.css', 'assets/js/console-engine.js', 'assets/js/console.js', 'assets/js/lib.js', 'assets/js/projects.js', 'assets/js/ui.js', 'assets/js/palette.js', 'assets/js/fx.js', 'data/projects.json', 'resume.pdf', 'favicon.ico']) assert.ok(existsSync(join(root, f)), f);
   for (const f of ['script.js', 'assets/css', 'assets/js/common.js', 'gallery.html', 'add.html', 'docs', 'scripts']) assert.equal(existsSync(join(root, f)), false, f + ' must not exist');
-  assert.deepEqual(readdirSync(join(root, 'assets/js')).sort(), ['fx.js', 'lib.js', 'palette.js', 'projects.js', 'ui.js']);
+  assert.deepEqual(readdirSync(join(root, 'assets/js')).sort(), ['console-engine.js', 'console.js', 'fx.js', 'lib.js', 'palette.js', 'projects.js', 'ui.js']);
 });
 
 test('index.html: head (charset, viewport, SEO/social, fonts without @import, pre-paint theme)', () => {

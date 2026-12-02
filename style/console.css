@@ -1,0 +1,112 @@
+/* Landing console (index.html #console). Tokens only: no colour literals and
+   no images or imports. No animation or transition at all, so reduced motion
+   is respected by construction. The section inherits the glass box and sheen
+   from `main section` in style.css. */
+
+#console [hidden] { display: none !important; }
+
+#console .sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+#console .entry-links,
+#console .out-links {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0;
+}
+
+#console .entry-links a,
+#console .out-links a {
+  display: inline-block; padding: 0.3rem 0.85rem; border: 1px solid var(--border);
+  border-radius: 999px; color: var(--link); text-decoration: none; font-size: 0.95rem;
+}
+
+#console-form {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.4rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+#console-form .console-prompt { color: var(--link); font-weight: 700; }
+
+#console-input {
+  flex: 1 1 12rem; min-width: 0; font-size: 1rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text); background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 0.5rem 0.75rem;
+}
+
+#console-form button[type="submit"] {
+  padding: 0.45rem 1rem; border: 1px solid var(--border); border-radius: 999px;
+  background: transparent; color: var(--link); font: inherit; font-weight: 700; cursor: pointer;
+}
+
+#console-form button[type="submit"]:hover { background: var(--surface); }
+
+.console-hint { display: block; margin: 0 0 0.6rem; color: var(--muted); font-size: 0.85rem; }
+
+#console-chips,
+.out-chips {
+  display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.9rem;
+}
+
+.console-chip {
+  padding: 0.25rem 0.65rem; border: 1px solid var(--border); border-radius: 999px;
+  background: transparent; color: var(--link); cursor: pointer; font-size: 0.85rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.console-chip:hover { background: var(--surface); }
+
+#console-output {
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 0.75rem 1rem; max-height: 22rem; overflow: auto; overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92rem;
+  color: var(--text);
+}
+
+#console-output[data-empty="true"] { height: 0; margin: 0; padding: 0; border: 0; overflow: hidden; }
+
+#console-output .console-entry + .console-entry {
+  margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border);
+}
+
+#console-output p { margin: 0.25rem 0; }
+
+.out-cmd { color: var(--link); font-weight: 700; }
+
+.out-heading { font-weight: 700; }
+
+.out-error { color: var(--text); }
+
+.out-error::before { content: 'error: '; font-weight: 700; }
+
+.out-list { margin: 0.25rem 0; padding-left: 1.2rem; }
+
+.out-list li { margin: 0.1rem 0; }
+
+#console-output a { color: var(--link); }
+
+.out-table {
+  width: 100%; border-collapse: collapse; margin: 0.4rem 0; font-size: 0.85rem;
+}
+
+.out-table th,
+.out-table td {
+  padding: 0.3rem 0.5rem; border: 1px solid var(--border); text-align: left;
+  vertical-align: top; overflow-wrap: anywhere;
+}
+
+.out-table th { font-weight: 700; color: var(--text); }
+
+@media (max-width: 720px) {
+  #console-form { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem; align-items: center; }
+  #console-input { min-width: 0; }
+  #console-form button[type="submit"] { grid-column: 1 / -1; }
+  #console-output { padding: 0.6rem 0.75rem; }
+  .out-table { font-size: 0.8rem; }
+}
+
+@media print {
+  #console { display: none; }
+}
+
+#console .console-intro { margin-bottom: 0.75rem; }
