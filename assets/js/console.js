@@ -7,6 +7,7 @@
 // Projects are fetched after the UI is enabled; a failed fetch leaves the knowledge
 // base as it was.
 
+import { setBackground } from './ebpf.js';
 import { SUGGESTIONS, buildKnowledge, run, complete, safeHref } from './console-engine.js';
 import { normalizeProjects } from './lib.js';
 
@@ -155,6 +156,16 @@ function init() {
   // Action blocks: check the control exists before the entry is appended (so the
   // live region announces the entry once); the click itself runs after append.
   function actionNote(block, pending) {
+    if (block.action === 'bg') {
+      // No control to look up: the background module is the control. The call is
+      // optional, so a failure must never break the drawer.
+      pending.push(() => { try { setBackground(block.value); } catch (e) { /* the background is optional */ } });
+      if (block.value !== 'on') return el('p', 'out-text', 'Background animation off.');
+      const reduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      return el('p', 'out-text', reduced
+        ? 'Background animation stays off because your system asks for reduced motion.'
+        : 'Background animation on.');
+    }
     const isTheme = block.action === 'theme';
     let control = null;
     if (isTheme) control = document.getElementById('theme-toggle');
