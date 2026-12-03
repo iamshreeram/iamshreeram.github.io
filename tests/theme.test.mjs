@@ -89,7 +89,7 @@ test('T2 effects.css: exists, compact, linked after style.css, self-contained', 
   assert.match(e, /body::before\s*\{[^}]*position:\s*fixed[^}]*z-index:\s*-1|body::before\s*\{[^}]*z-index:\s*-1[^}]*position:\s*fixed/);
   // every visual effect is screen-only: strip accent token blocks and the print block, the rest of effects rules sit in @media screen
   const screen = blockAfter(e, /@media\s+screen\s*\{/);
-  for (const needle of ['body::before', '--sx', 'radial-gradient', 'color-mix', '.card', 'main section', '.swatch']) {
+  for (const needle of ['body::before', '--sx', 'radial-gradient', 'color-mix', '.card', 'main section']) {
     assert.ok(screen.includes(needle), `@media screen contains ${needle}`);
   }
   const outside = e.replace(screen, '');
@@ -182,38 +182,26 @@ test('T6 effects.css guards: motion, transparency, backdrop fallback, print, car
   assert.match(e, /@media\s+\(prefers-color-scheme:\s*dark\)/);
   const print = blockAfter(e, /@media\s+print\s*\{/);
   for (const tok of ['--text', '--muted', '--link', '--border']) assert.match(print, new RegExp(`${tok}\\s*:[^;]*!important`), `print resets ${tok} with !important`);
-  assert.match(print, /#palette-btn[\s\S]*display:\s*none\s*!important/);
-  assert.match(print, /#palette-pop/);
   assert.match(print, /body::before[\s\S]*display:\s*none\s*!important/);
   assert.match(e, /#projects\s+\.card\s*\{[^}]*background-color:[^}]*background-image:|#projects\s+\.card\s*\{[^}]*background-image:[^}]*background-color:/, '#projects .card sets both longhands');
   assert.match(e, /nav\.site-nav\s*\{[^}]*var\(--glass-nav\)/, 'nav uses --glass-nav');
   assert.doesNotMatch(e, /\.card:(hover|focus-within)\s*\{[^}]*transform\s*:\s*none/, 'card lift is kept (sheen no longer depends on fixed backgrounds)');
 });
 
-test('T7 index.html: palette markup and head script', () => {
+test('T7 index.html: no palette picker; time-of-day wiring; head script', () => {
   const h = html();
-  const btn = h.match(/<button[^>]*id="palette-btn"[^>]*>/);
-  assert.ok(btn, '#palette-btn');
-  for (const needle of ['type="button"', 'aria-expanded="false"', 'aria-controls="palette-pop"', 'aria-label=']) assert.ok(btn[0].includes(needle), needle);
-  const pop = h.match(/<div[^>]*id="palette-pop"[^>]*>([\s\S]*?)<\/div>\s*<\/div>\s*<\/nav>/);
-  assert.ok(pop, '#palette-pop inside .nav-inner at the end of the nav');
-  assert.match(h.match(/<div[^>]*id="palette-pop"[^>]*>/)[0], /\shidden[\s>]/);
-  const navUl = h.match(/<ul class="nav-links">[\s\S]*?<\/ul>/)[0];
-  assert.ok(!navUl.includes('palette'), 'popover is not inside ul.nav-links');
-  assert.match(h, /role="radiogroup"[^>]*aria-label="Accent color"|aria-label="Accent color"[^>]*role="radiogroup"/);
-  const radios = [...pop[0].matchAll(/<button[^>]*role="radio"[^>]*>/g)].map((m) => m[0]);
-  assert.deepEqual(radios.map((r) => r.match(/data-accent="(\w+)"/)[1]), ['green', 'blue', 'violet', 'amber', 'rose']);
-  assert.equal(radios.filter((r) => r.includes('aria-checked="true"')).length, 1);
-  assert.ok(radios[0].includes('aria-checked="true"') && radios[0].includes('tabindex="0"'));
-  for (const r of radios.slice(1)) assert.ok(r.includes('aria-checked="false"') && r.includes('tabindex="-1"'));
-  for (const r of radios) assert.match(r, /type="button"[^>]*aria-label="\w+ accent"|aria-label="\w+ accent"[^>]*type="button"/);
+  for (const gone of ['palette-btn', 'palette-pop', 'swatch', 'role="radio"', 'Choose accent color', 'assets/js/palette.js', 'fa-paint-brush']) assert.ok(!h.includes(gone), 'removed: ' + gone);
   const head = h.match(/<script>(try\{[\s\S]*?)<\/script>/)[1];
   assert.ok(head.includes("if(t==='dark'||t==='light')document.documentElement.dataset.theme=t"), 'original theme code unchanged');
-  assert.match(head, /\['blue','violet','amber','rose'\]\.indexOf\(/);
+  assert.doesNotMatch(head, /getItem\('accent'\)/, 'a saved accent is never read');
+  assert.match(head, /removeItem\('accent'\)/, 'stale saved accent is cleared');
+  assert.match(head, /hour=/, 'preview override');
+  assert.ok((head.match(/catch\(e\)\{\}/g) || []).length >= 3, 'theme, stale key and accent each have their own guard');
   assert.match(head, /dataset\.accent\s*=/);
   assert.doesNotMatch(h, /\son[a-z]+\s*=\s*["']/i, 'no inline event handlers');
-  assert.match(h, /<script type="module" src="assets\/js\/palette\.js"><\/script>/);
+  assert.match(h, /<script type="module" src="assets\/js\/timeofday\.js"><\/script>/);
   assert.match(h, /<script type="module" src="assets\/js\/fx\.js"><\/script>/);
+  assert.match(h, /<footer class="site-footer">[\s\S]*Accent colour follows your local time: morning amber, afternoon violet, evening rose, night green\.[\s\S]*<\/footer>/);
 });
 
 test('T6b fx.js: scoped sheen, guarded, no fixed backgrounds', () => {
@@ -224,13 +212,16 @@ test('T6b fx.js: scoped sheen, guarded, no fixed backgrounds', () => {
   assert.match(s, /pointerType/);
 });
 
-test('T8 palette.js: accessible popover, safe storage, guarded', () => {
-  const s = read('assets/js/palette.js');
-  assert.match(s, /import\s*\{[^}]*normalizeAccent[^}]*\}\s*from\s*'\.\/lib\.js'/);
-  for (const needle of ['aria-expanded', 'aria-checked', 'tabindex', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'focusout', 'localStorage', 'palette-btn', 'palette-pop']) assert.ok(s.includes(needle), 'palette.js: ' + needle);
-  assert.doesNotMatch(s, /innerHTML|eval\(|document\.write|insertAdjacentHTML/);
-  assert.match(s, /try\s*\{[\s\S]*localStorage[\s\S]*\}\s*catch/);
-  assert.match(s, /if\s*\(\s*!\s*\w+\s*\|\|\s*!\s*\w+/, 'early return when elements are missing');
+test('T8 timeofday.js: guarded, imports only lib.js, no string injection', () => {
+  const s = read('assets/js/timeofday.js');
+  assert.deepEqual([...s.matchAll(/^import[^;]*from\s*'([^']+)'/gm)].map((m) => m[1]), ['./lib.js']);
+  assert.match(s, /import\s*\{[^}]*\baccentForHour\b[^}]*\}\s*from\s*'\.\/lib\.js'/);
+  assert.match(s, /import\s*\{[^}]*\bnextBoundaryMs\b[^}]*\}\s*from\s*'\.\/lib\.js'/);
+  assert.doesNotMatch(s, /innerHTML|eval\(|document\.write|insertAdjacentHTML|localStorage/);
+  assert.match(s, /typeof document/, 'boots itself only in a browser');
+  for (const needle of ['visibilitychange', 'pageshow', 'clearTimeout', 'setTimeout', 'try']) assert.ok(s.includes(needle), 'timeofday.js: ' + needle);
+  assert.match(s, /import\s*\{[^}]*\bparsePreviewHour\b[^}]*\}\s*from\s*'\.\/lib\.js'/, 'the browser boot reuses the tested parser');
+  assert.match(s, /parsePreviewHour\(\s*location\.search\s*\)/);
 });
 
 test('T5b rules cannot bypass the contrast model: every screen colour is a token reference', () => {
@@ -245,9 +236,8 @@ test('T5b rules cannot bypass the contrast model: every screen colour is a token
   assert.ok(stops >= 8, 'gradient layers present');
 });
 
-test('T6c fx.js stops a frozen sheen when it becomes disabled; swatch focus is distinguishable', () => {
+test('T6c fx.js stops a frozen sheen when it becomes disabled', () => {
   assert.match(read('assets/js/fx.js'), /if \(!enabled\(\)\) \{[^}]*forget\(\)/);
-  assert.match(fx(), /\.swatch:focus-visible\s*\{[^}]*outline-offset:\s*4px/);
 });
 
 test('T9 dark is the default theme: head script, toggle markup, ui.js never hands back to the OS', () => {
@@ -261,6 +251,6 @@ test('T9 dark is the default theme: head script, toggle markup, ui.js never hand
   assert.doesNotMatch(ui, /delete\s+root\.dataset\.theme/, 'a system theme change must not drop the data-theme attribute');
   assert.doesNotMatch(ui, /savedTheme/, 'unused savedTheme() removed');
   assert.match(ui, /localStorage\.setItem\('theme'/, 'toggle still persists the choice');
-  assert.match(html(), /data-accent="green"[^>]*aria-checked="true"/, 'green stays the default accent');
+  assert.doesNotMatch(h, /data-accent=/, 'accent is set by the clock, never by static markup');
   assert.doesNotMatch(h, /<html[^>]*data-accent/, 'no accent attribute by default (green lives in style.css)');
 });

@@ -166,17 +166,11 @@ function init() {
         ? 'Background animation stays off because your system asks for reduced motion.'
         : 'Background animation on.');
     }
-    const isTheme = block.action === 'theme';
-    let control = null;
-    if (isTheme) control = document.getElementById('theme-toggle');
-    else {
-      control = all('#palette-pop [data-accent]').find((radio) => radio.dataset.accent === block.value) || null;
-    }
+    const control = block.action === 'theme' ? document.getElementById('theme-toggle') : null;
     if (!control) return el('p', 'out-error', 'This control is not available on this page.');
-    const needsClick = !isTheme || document.documentElement.dataset.theme !== block.value;
+    const needsClick = document.documentElement.dataset.theme !== block.value;
     if (needsClick) pending.push(() => control.click());
-    const label = isTheme ? 'Theme set to ' : 'Accent set to ';
-    return el('p', 'out-text', label + block.value + '.');
+    return el('p', 'out-text', 'Theme set to ' + block.value + '.');
   }
 
   function clearOutput() {

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {
   isSafeUrl, validateProject, normalizeProjects, sortProjects,
   formatDate, githubReposToProjects, linkKey, mergeProjects, ACCENTS, normalizeAccent,
+  ACCENT_SCHEDULE, accentForHour, nextBoundaryMs, parsePreviewHour,
 } from '../assets/js/lib.js';
+import { execFileSync } from 'node:child_process';
 
 const good = { title: 'A', description: 'd', repo: 'https://github.com/x/a' };
 
@@ -168,4 +170,89 @@ test('normalizeAccent: allowlist only, never throws', () => {
   for (const bad of ['BLUE', ' blue', 'x', '', null, undefined, {}, [], 7, true, '__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
     assert.equal(normalizeAccent(bad), 'green', String(bad));
   }
+});
+
+// ---------------------------------------------------------------- time-of-day accent
+test('ACCENT_SCHEDULE mirrors profile.config.toml [mix]: morning amber, afternoon violet, evening rose, night green', () => {
+  assert.deepEqual(ACCENT_SCHEDULE.map((w) => [w.from, w.to, w.accent, w.label]), [
+    [5, 11, 'amber', 'morning'], [11, 17, 'violet', 'afternoon'], [17, 21, 'rose', 'evening'], [21, 5, 'green', 'night'],
+  ]);
+  assert.ok(Object.isFrozen(ACCENT_SCHEDULE));
+  for (const w of ACCENT_SCHEDULE) assert.ok(ACCENTS.includes(w.accent), w.accent + ' is a real accent token set');
+});
+
+test('accentForHour: all 24 hours, [from, to) windows, midnight wrap', () => {
+  const want = {};
+  for (let h = 0; h < 24; h++) want[h] = h >= 5 && h < 11 ? 'amber' : h >= 11 && h < 17 ? 'violet' : h >= 17 && h < 21 ? 'rose' : 'green';
+  for (let h = 0; h < 24; h++) assert.equal(accentForHour(h), want[h], 'hour ' + h);
+  const edges = { 0: 'green', 4: 'green', 5: 'amber', 10: 'amber', 11: 'violet', 16: 'violet', 17: 'rose', 20: 'rose', 21: 'green', 23: 'green' };
+  for (const [h, a] of Object.entries(edges)) assert.equal(accentForHour(+h), a, 'edge ' + h);
+});
+
+test('accentForHour: anything that is not an integer 0..23 falls back to green and never throws', () => {
+  for (const bad of [-1, 24, 25, 7.5, NaN, Infinity, -Infinity, '7', '', null, undefined, {}, [], true]) assert.equal(accentForHour(bad), 'green', String(bad));
+});
+
+const LIB_URL = new URL('../assets/js/lib.js', import.meta.url).href;
+function delaysIn(tz, stamps) {
+  const code = `import { nextBoundaryMs } from ${JSON.stringify(LIB_URL)};
+    const out = ${JSON.stringify(stamps)}.map(([y, mo, d, h, mi, se, ms]) => {
+      const now = new Date(y, mo, d, h, mi, se, ms || 0);
+      return nextBoundaryMs(now);
+    });
+    console.log(JSON.stringify(out));`;
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, TZ: tz }, encoding: 'utf8' }));
+}
+const H = 3600000;
+
+test('nextBoundaryMs in UTC: just before and on every boundary, midnight rollover', () => {
+  const got = delaysIn('UTC', [
+    [2026, 5, 10, 4, 59, 59, 0],   // 04:59:59 -> 05:00 in 1 s
+    [2026, 5, 10, 5, 0, 0, 0],     // exactly 05:00 -> the NEXT boundary 11:00
+    [2026, 5, 10, 8, 0, 0, 0],     // -> 11:00 in 3 h
+    [2026, 5, 10, 10, 59, 59, 0],  // -> 1 s
+    [2026, 5, 10, 11, 0, 0, 0],    // -> 17:00 in 6 h
+    [2026, 5, 10, 20, 59, 59, 0],  // -> 1 s
+    [2026, 5, 10, 21, 0, 0, 0],    // -> 05:00 next day in 8 h
+    [2026, 5, 10, 23, 59, 59, 0],  // -> 05:00 next day in 5 h + 1 s
+    [2026, 5, 10, 0, 0, 0, 0],     // midnight -> 05:00 in 5 h
+    [2026, 5, 10, 4, 59, 59, 900], // 100 ms before -> clamped up to 1 s
+    [2026, 11, 31, 23, 0, 0, 0],   // year rollover -> 05:00 Jan 1 in 6 h
+  ]);
+  assert.deepEqual(got, [1000, 6 * H, 3 * H, 1000, 6 * H, 1000, 8 * H, 5 * H + 1000, 5 * H, 1000, 6 * H]);
+});
+
+test('nextBoundaryMs is correct on the DST days (America/New_York), computed from local wall-clock targets', () => {
+  // 2026-03-08: 02:00 EST jumps to 03:00 EDT. 2026-11-01: 02:00 EDT falls back to 01:00 EST.
+  const got = delaysIn('America/New_York', [
+    [2026, 2, 8, 1, 30, 0, 0],   // spring forward: 01:30 EST -> 05:00 EDT is 2.5 real hours
+    [2026, 2, 8, 0, 30, 0, 0],   // 00:30 EST -> 05:00 EDT is 3.5 real hours
+    [2026, 10, 1, 0, 30, 0, 0],  // fall back: 00:30 EDT -> 05:00 EST is 5.5 real hours
+    [2026, 10, 1, 1, 30, 0, 0],  // 01:30 (first, EDT) -> 05:00 EST is 4.5 real hours
+    [2026, 2, 7, 21, 0, 0, 0],   // the evening before spring forward: 21:00 EST -> 05:00 EDT next day is 7 real hours
+  ]);
+  assert.deepEqual(got, [2.5 * H, 3.5 * H, 5.5 * H, 4.5 * H, 7 * H]);
+});
+
+test('nextBoundaryMs: always within [1000, 86400000], never throws on bad input', () => {
+  for (let h = 0; h < 24; h++) for (const m of [0, 1, 30, 59]) {
+    const d = nextBoundaryMs(new Date(2026, 5, 10, h, m, 0));
+    assert.ok(d >= 1000 && d <= 86400000, `${h}:${m} -> ${d}`);
+  }
+  for (const bad of [null, undefined, 'x', 5, {}, new Date(NaN)]) {
+    let d;
+    assert.doesNotThrow(() => { d = nextBoundaryMs(bad); }, String(bad));
+    assert.ok(Number.isFinite(d) && d >= 1000 && d <= 86400000, String(bad) + ' -> ' + d);
+  }
+});
+
+test('parsePreviewHour: canonical 0..23 only, first ?hour= wins, anything else is null', () => {
+  for (let h = 0; h < 24; h++) assert.equal(parsePreviewHour('?hour=' + h), h, 'hour ' + h);
+  assert.equal(parsePreviewHour('?hour=0'), 0, 'zero is a valid preview and not falsy-confused');
+  assert.equal(parsePreviewHour('?x=1&hour=14&y=2'), 14);
+  assert.equal(parsePreviewHour('?hour=14&hour=19'), 14, 'first occurrence wins');
+  assert.equal(parsePreviewHour('?hour=19&hour=14'), 19, 'first occurrence wins');
+  for (const bad of ['?hour=24', '?hour=-1', '?hour=7.5', '?hour=x', '?hour=07', '?hour=014', '?hour=', '?hour=14x', '?hour=%31%34', '?hour=1 4', '?Hour=14', '?hours=14', '?hour=99', '', '?', '?x=1'])
+    assert.equal(parsePreviewHour(bad), null, JSON.stringify(bad));
+  for (const bad of [undefined, null, 14, {}, [], true]) assert.equal(parsePreviewHour(bad), null, String(bad));
 });
