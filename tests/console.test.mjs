@@ -59,7 +59,7 @@ function validBlock(b) {
   if (b.type === 'links') for (const i of b.items) { assert.equal(typeof i.label, 'string'); assert.ok(E.safeHref(i.href), 'safe href ' + i.href); }
   if (b.type === 'chips') for (const i of b.items) assert.equal(typeof i, 'string');
   if (b.type === 'table') { assert.ok(b.head.every((x) => typeof x === 'string')); assert.ok(b.rows.every((r) => Array.isArray(r) && r.every((x) => typeof x === 'string'))); }
-  if (b.type === 'action') { assert.ok(['theme', 'accent'].includes(b.action)); assert.equal(typeof b.value, 'string'); }
+  if (b.type === 'action') { assert.ok(['theme', 'accent', 'bg'].includes(b.action)); assert.equal(typeof b.value, 'string'); if (b.action === 'bg') assert.ok(['on', 'off'].includes(b.value)); }
 }
 const validBlocks = (blocks) => { assert.ok(Array.isArray(blocks)); blocks.forEach(validBlock); return blocks; };
 
@@ -111,11 +111,11 @@ test('C-4 buildKnowledge: defensive; page links survive; unsafe links dropped', 
 
 test('C-5 help, suggestions, greeting, empty input', () => {
   assert.deepEqual(E.SUGGESTIONS, ['whoami', 'ls projects', 'kubectl get skills', 'cat reliability.md', 'What is your eBPF experience?', 'help']);
-  assert.deepEqual(E.COMMAND_NAMES, ['help', 'whoami', 'ls', 'cat', 'man', 'kubectl', 'resume', 'contact', 'theme', 'accent', 'clear', 'sudo']);
+  assert.deepEqual(E.COMMAND_NAMES, ['help', 'whoami', 'ls', 'cat', 'man', 'kubectl', 'resume', 'contact', 'theme', 'accent', 'bg', 'clear', 'sudo']);
   for (const empty of ['', '   ', '\n\t', null, undefined]) assert.deepEqual(E.run(empty, kb), []);
   const help = validBlocks(run('help'));
   const text = flatText(help);
-  for (const w of ['whoami', 'ls', 'cat', 'man', 'kubectl', 'theme', 'accent', 'clear', 'help']) assert.ok(text.includes(w), 'help mentions ' + w);
+  for (const w of ['whoami', 'ls', 'cat', 'man', 'kubectl', 'theme', 'accent', 'bg on|off', 'clear', 'help']) assert.ok(text.includes(w), 'help mentions ' + w);
   assert.deepEqual(ofType(help, 'chips')[0].items, E.SUGGESTIONS);
   for (const g of ['hello', 'Hi!', 'hey', 'YO']) {
     const b = validBlocks(run(g));
@@ -272,6 +272,11 @@ test('C-14 complete(): exact fixtures', () => {
   assert.deepEqual(c('accent '), ['accent amber', 'accent blue', 'accent green', 'accent rose', 'accent violet']);
   assert.deepEqual(c('ls p'), ['ls projects']);
   assert.deepEqual(c('c'), ['cat', 'clear', 'contact']);
+  assert.deepEqual(c('b'), ['bg']);
+  assert.deepEqual(c('bg '), ['bg off', 'bg on']);
+  assert.deepEqual(c('bg o'), ['bg off', 'bg on']);
+  assert.deepEqual(c('bg of'), ['bg off']);
+  assert.deepEqual(c('bg on x'), []);
   assert.equal(c('man ').length, 13);
   assert.equal(c('cat ').length, 6 + 13);
   assert.deepEqual(c('cat ').slice().sort(), c('cat '), 'sorted');
@@ -436,4 +441,21 @@ test('C-22 ranking internals are pinned: idf, project title boost, expansion wei
   assert.ok(listTexts(E.run('zebra', boost))[0].startsWith('Zebra'), 'title match boosts project facts above an equal summary fact');
   const w = E.buildKnowledge({ summary: ['kube something', 'k8s something'] });
   assert.equal(listTexts(E.run('k8s', w))[0], 'k8s something', 'literal token (w=1) outranks an expansion-only match (w=0.5)');
+});
+
+// ---------- Stage 2: bg command (DESIGN.md Revision 3, section 3)
+test('C-23 bg on|off: action blocks, tolerance, usage errors, no error: prefix', () => {
+  assert.deepEqual(ofType(validBlocks(run('bg on')), 'action'), [{ type: 'action', action: 'bg', value: 'on' }]);
+  assert.deepEqual(ofType(validBlocks(run('bg off')), 'action'), [{ type: 'action', action: 'bg', value: 'off' }]);
+  assert.deepEqual(ofType(run('  BG   OFF  '), 'action'), [{ type: 'action', action: 'bg', value: 'off' }]);
+  assert.deepEqual(ofType(run('Bg On'), 'action'), [{ type: 'action', action: 'bg', value: 'on' }]);
+  for (const bad of ['bg', 'bg maybe', 'bg on off', 'bg 1']) {
+    const blocks = validBlocks(run(bad));
+    assert.equal(ofType(blocks, 'action').length, 0, bad);
+    const errors = ofType(blocks, 'error');
+    assert.equal(errors.length, 1, bad);
+    assert.equal(errors[0].text, 'usage: bg on|off');
+    assert.ok(!/^error:/i.test(errors[0].text));
+  }
+  assert.ok(E.COMMAND_NAMES.includes('bg'));
 });

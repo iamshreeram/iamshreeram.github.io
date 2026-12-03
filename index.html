@@ -18,6 +18,7 @@
 <link href="style/style.css" rel="stylesheet">
 <link href="style/effects.css" rel="stylesheet">
 <link href="style/console.css" rel="stylesheet">
+<link href="style/impact.css" rel="stylesheet">
 <link href="https://maxcdn.bootstrapcdn.com/font-awesome/4.6.3/css/font-awesome.min.css" rel="stylesheet" integrity="sha384-T8Gy5hrqNKT+hzMclPo118YTQO6cYprQmhrYwIiQ/3axmI1hQomh7Ud2hPOy8SP1" crossorigin="anonymous">
 </head>
 <body>
@@ -76,6 +77,43 @@
       <li>Measurable results: 6x higher peak order-processing throughput, a 9x faster incident portal, and inventory service latency cut from 400–500 ms to under 50 ms.</li>
       <li>Applies AI/LLM to operations, and builds developer tools in Rust, Go and Python; open source contributor.</li>
     </ul>
+  </section>
+
+  <section id="impact">
+    <h2>Impact</h2>
+    <p class="impact-note">Figures come from the summary and operations notes on this page. Bars are approximate, normalised comparisons; the latency bars use the upper bounds (500 ms and 50 ms).</p>
+    <div class="impact-grid">
+      <figure class="card tile">
+        <figcaption class="tile-title">Inventory service latency</figcaption>
+        <p class="tile-value">400–500 ms to under 50 ms</p>
+        <div class="bars"><div class="bar-row"><span class="bar-label">Before</span><span class="bar-track" aria-hidden="true"><span class="bar bar-before w-100"></span></span></div><div class="bar-row"><span class="bar-label">After</span><span class="bar-track" aria-hidden="true"><span class="bar bar-after w-10"></span></span></div></div>
+      </figure>
+      <figure class="card tile">
+        <figcaption class="tile-title">Peak order-processing throughput</figcaption>
+        <p class="tile-value">6x higher</p>
+        <div class="bars"><div class="bar-row"><span class="bar-label">Before</span><span class="bar-track" aria-hidden="true"><span class="bar bar-before w-17"></span></span></div><div class="bar-row"><span class="bar-label">After</span><span class="bar-track" aria-hidden="true"><span class="bar bar-after w-100"></span></span></div></div>
+      </figure>
+      <figure class="card tile">
+        <figcaption class="tile-title">Incident portal</figcaption>
+        <p class="tile-value">9x faster</p>
+        <div class="bars"><div class="bar-row"><span class="bar-label">Before</span><span class="bar-track" aria-hidden="true"><span class="bar bar-before w-11"></span></span></div><div class="bar-row"><span class="bar-label">After</span><span class="bar-track" aria-hidden="true"><span class="bar bar-after w-100"></span></span></div></div>
+      </figure>
+      <figure class="card tile tile-stat">
+        <figcaption class="tile-title">Security and tech debt</figcaption>
+        <p class="tile-value">100K+</p>
+        <p class="tile-text">repository vulnerabilities addressed, including 5,000+ log4j issues</p>
+      </figure>
+      <figure class="card tile tile-stat">
+        <figcaption class="tile-title">Delivery</figcaption>
+        <p class="tile-value">28K</p>
+        <p class="tile-text">Jira tickets closed in under six months</p>
+      </figure>
+      <figure class="card tile tile-stat">
+        <figcaption class="tile-title">Scale</figcaption>
+        <p class="tile-value">Billions</p>
+        <p class="tile-text">of spans and profiling samples analysed</p>
+      </figure>
+    </div>
   </section>
 
   <section id="operations">
@@ -178,5 +216,6 @@
 <script type="module" src="assets/js/palette.js"></script>
 <script type="module" src="assets/js/fx.js"></script>
 <script type="module" src="assets/js/console.js"></script>
+<script type="module" src="assets/js/ebpf.js"></script>
 </body>
 </html>
