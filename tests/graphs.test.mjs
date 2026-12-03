@@ -553,6 +553,7 @@ test('GS-4 graphs.css: tokens only, panel display scoped to :not([hidden]), moti
   assert.doesNotMatch(outside, /animation|transition|@keyframes/, 'nothing animates outside the no-preference query');
   assert.match(clean, /@media\s*\(max-width:\s*720px\)/);
   assert.match(clean, /:focus-visible/);
+  assert.match(clean, /:focus-visible[^{]*\{[^}]*outline-offset:\s*-2px/, 'focus rings are inset so scrolling containers do not clip them');
   assert.match(clean, /min-height:\s*(44px|2\.75rem)/);
   assert.match(clean, /overflow-x:\s*auto/, 'the tab strip scrolls horizontally');
   assert.match(clean, /aria-selected="true"/);

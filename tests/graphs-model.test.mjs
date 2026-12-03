@@ -192,6 +192,13 @@ test('GM-9 buildFlame normalisation: malformed entries skipped one by one, dedup
   checkFlame(m, 'hostile');
 });
 
+test('GM-9b items that become identical only after truncation are de-duplicated', () => {
+  const a = 'x'.repeat(205) + 'A'; const b = 'x'.repeat(205) + 'B';
+  const m = buildFlame({ skills: [{ name: 'k', items: [a, b] }], projects: [] });
+  assert.deepEqual(m.nodes.filter((n) => n.kind === 'leaf').map((n) => n.label), ['x'.repeat(199) + '…']);
+  assert.equal(buildCluster({ skills: [{ name: 'k', items: [a, b] }] }).podCount, 1);
+});
+
 test('GM-10 buildFlame caps: 40 categories, 60 items each, 200 projects, applied after skipping and dedupe', () => {
   const skills = Array.from({ length: 45 }, (_, i) => ({ name: 'c' + i, items: Array.from({ length: 70 }, (_, j) => 'i' + j) }));
   const projects = Array.from({ length: 300 }, (_, i) => ({ title: 'p' + i, date: '2020-01' }));

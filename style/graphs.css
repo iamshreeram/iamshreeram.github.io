@@ -28,7 +28,8 @@
 .explore-tabs [role="tab"]:focus-visible,
 .explore-panel:focus-visible,
 button.span-head:focus-visible {
-  outline: 2px solid var(--accent); outline-offset: 2px;
+  /* Inset ring: the tab strip and panels scroll, so an outside ring would be clipped. */
+  outline: 2px solid var(--accent); outline-offset: -2px;
 }
 
 /* ---- panels: only the active (not hidden) panel is shown and scrolls ---- */
