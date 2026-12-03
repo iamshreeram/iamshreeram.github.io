@@ -59,7 +59,7 @@ function validBlock(b) {
   if (b.type === 'links') for (const i of b.items) { assert.equal(typeof i.label, 'string'); assert.ok(E.safeHref(i.href), 'safe href ' + i.href); }
   if (b.type === 'chips') for (const i of b.items) assert.equal(typeof i, 'string');
   if (b.type === 'table') { assert.ok(b.head.every((x) => typeof x === 'string')); assert.ok(b.rows.every((r) => Array.isArray(r) && r.every((x) => typeof x === 'string'))); }
-  if (b.type === 'action') { assert.ok(['theme', 'accent', 'bg'].includes(b.action)); assert.equal(typeof b.value, 'string'); if (b.action === 'bg') assert.ok(['on', 'off'].includes(b.value)); }
+  if (b.type === 'action') { assert.ok(['theme', 'bg'].includes(b.action)); assert.equal(typeof b.value, 'string'); if (b.action === 'bg') assert.ok(['on', 'off'].includes(b.value)); }
 }
 const validBlocks = (blocks) => { assert.ok(Array.isArray(blocks)); blocks.forEach(validBlock); return blocks; };
 
@@ -111,11 +111,12 @@ test('C-4 buildKnowledge: defensive; page links survive; unsafe links dropped', 
 
 test('C-5 help, suggestions, greeting, empty input', () => {
   assert.deepEqual(E.SUGGESTIONS, ['whoami', 'ls projects', 'kubectl get skills', 'cat reliability.md', 'What is your eBPF experience?', 'help']);
-  assert.deepEqual(E.COMMAND_NAMES, ['help', 'whoami', 'ls', 'cat', 'man', 'kubectl', 'resume', 'contact', 'theme', 'accent', 'bg', 'clear', 'sudo']);
+  assert.deepEqual(E.COMMAND_NAMES, ['help', 'whoami', 'ls', 'cat', 'man', 'kubectl', 'resume', 'contact', 'theme', 'bg', 'clear', 'sudo']);
   for (const empty of ['', '   ', '\n\t', null, undefined]) assert.deepEqual(E.run(empty, kb), []);
   const help = validBlocks(run('help'));
   const text = flatText(help);
-  for (const w of ['whoami', 'ls', 'cat', 'man', 'kubectl', 'theme', 'accent', 'bg on|off', 'clear', 'help']) assert.ok(text.includes(w), 'help mentions ' + w);
+  for (const w of ['whoami', 'ls', 'cat', 'man', 'kubectl', 'theme', 'bg on|off', 'clear', 'help']) assert.ok(text.includes(w), 'help mentions ' + w);
+  assert.doesNotMatch(text, /accent/i, 'help no longer mentions the removed accent command');
   assert.deepEqual(ofType(help, 'chips')[0].items, E.SUGGESTIONS);
   for (const g of ['hello', 'Hi!', 'hey', 'YO']) {
     const b = validBlocks(run(g));
@@ -206,15 +207,11 @@ test('C-10 kubectl', () => {
   assert.equal(ofType(run('kubectl'), 'error').length, 1);
 });
 
-test('C-11 theme / accent / clear / sudo actions', () => {
+test('C-11 theme / clear / sudo actions', () => {
   assert.deepEqual(ofType(validBlocks(run('theme dark')), 'action'), [{ type: 'action', action: 'theme', value: 'dark' }]);
   assert.deepEqual(ofType(run('Theme LIGHT'), 'action'), [{ type: 'action', action: 'theme', value: 'light' }]);
   assert.equal(ofType(run('theme purple'), 'error').length, 1);
   assert.equal(ofType(run('theme'), 'error').length, 1);
-  for (const a of ['green', 'blue', 'violet', 'amber', 'rose']) assert.deepEqual(ofType(run('accent ' + a), 'action'), [{ type: 'action', action: 'accent', value: a }], a);
-  const bad = validBlocks(run('accent neon'));
-  assert.equal(ofType(bad, 'action').length, 0);
-  assert.match(ofType(bad, 'error')[0].text, /green/);
   assert.deepEqual(run('clear'), [{ type: 'clear' }]);
   const sudo = validBlocks(run('sudo rm -rf /'));
   assert.match(flatText(sudo), /sudoers/);
@@ -268,8 +265,8 @@ test('C-14 complete(): exact fixtures', () => {
   assert.deepEqual(c('man vid'), ['man video convertor']);
   assert.deepEqual(c('man context b'), ['man context builder']);
   assert.deepEqual(c('theme d'), ['theme dark']);
-  assert.deepEqual(c('accent r'), ['accent rose']);
-  assert.deepEqual(c('accent '), ['accent amber', 'accent blue', 'accent green', 'accent rose', 'accent violet']);
+  assert.deepEqual(c('accent r'), [], 'the accent command was removed');
+  assert.deepEqual(c('accent '), [], 'the accent command was removed');
   assert.deepEqual(c('ls p'), ['ls projects']);
   assert.deepEqual(c('c'), ['cat', 'clear', 'contact']);
   assert.deepEqual(c('b'), ['bg']);
@@ -417,8 +414,17 @@ test('C-19 recruiter basics: location, role, education answer from the page head
   assert.ok(E.expandTokens(['degree']).includes('university'));
 });
 
+test('C-11b the accent command is gone: colour follows the clock, so it is ordinary text with no action', () => {
+  assert.ok(!E.COMMAND_NAMES.includes('accent'));
+  for (const q of ['accent rose', 'accent neon', 'accent', 'Accent GREEN', 'accent violet now']) {
+    assert.doesNotThrow(() => E.run(q, kb), q);
+    const blocks = validBlocks(run(q));
+    assert.equal(ofType(blocks, 'action').length, 0, q + ' must not produce an action block');
+  }
+});
+
 test('C-20 errors never carry their own "error:" prefix (CSS adds it)', () => {
-  for (const q of ['kubectl get nodes', 'kubectl delete x', 'man', 'cat', 'cat nothing.md', 'ls foo', 'theme purple', 'accent neon', 'man nope', 'kubectl describe skill zzz', 'kubectl']) {
+  for (const q of ['kubectl get nodes', 'kubectl delete x', 'man', 'cat', 'cat nothing.md', 'ls foo', 'theme purple', 'man nope', 'kubectl describe skill zzz', 'kubectl']) {
     const errs = ofType(run(q), 'error');
     assert.ok(errs.length >= 1, q);
     for (const e of errs) assert.doesNotMatch(e.text, /^\s*error\s*:/i, q + ' -> ' + e.text);

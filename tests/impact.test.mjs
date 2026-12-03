@@ -113,7 +113,7 @@ test('I-8 index.html wiring: impact.css after console.css, ebpf.js after console
   assert.ok(l('<link href="style/console.css" rel="stylesheet">') >= 0);
   assert.ok(l('<link href="style/impact.css" rel="stylesheet">') > l('<link href="style/console.css" rel="stylesheet">'));
   assert.ok(l('<script type="module" src="assets/js/ebpf.js"></script>') > l('<script type="module" src="assets/js/console.js"></script>'));
-  for (const f of ['assets/js/ui.js', 'assets/js/palette.js', 'assets/js/fx.js', 'assets/js/console.js', 'assets/js/console-engine.js']) assert.doesNotMatch(read(f), /data-ebpf|dataset\.ebpf/, f);
+  for (const f of ['assets/js/ui.js', 'assets/js/timeofday.js', 'assets/js/fx.js', 'assets/js/console.js', 'assets/js/console-engine.js']) assert.doesNotMatch(read(f), /data-ebpf|dataset\.ebpf/, f);
   assert.doesNotMatch(h.match(/<script>([\s\S]*?)<\/script>/)[1], /ebpf/, 'head theme script untouched');
 });
 

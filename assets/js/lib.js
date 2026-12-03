@@ -349,7 +349,7 @@ export function mergeProjects(curated, extra) {
   return merged;
 }
 
-/** Accent colours the palette may apply. Anything else falls back to 'green'. */
+/** Accent token sets that exist in the stylesheets (green is the default). Anything else falls back to 'green'. */
 export const ACCENTS = Object.freeze(['green', 'blue', 'violet', 'amber', 'rose']);
 
 /**
@@ -360,4 +360,69 @@ export const ACCENTS = Object.freeze(['green', 'blue', 'violet', 'amber', 'rose'
  */
 export function normalizeAccent(value) {
   return typeof value === 'string' && ACCENTS.includes(value) ? value : 'green';
+}
+
+/**
+ * Time-of-day accent schedule, in browser local time. Windows are whole hours
+ * [from, to); the night slot wraps midnight. Mirrors profile.config.toml [mix].
+ */
+export const ACCENT_SCHEDULE = Object.freeze([
+  Object.freeze({ from: 5, to: 11, accent: 'amber', label: 'morning' }),
+  Object.freeze({ from: 11, to: 17, accent: 'violet', label: 'afternoon' }),
+  Object.freeze({ from: 17, to: 21, accent: 'rose', label: 'evening' }),
+  Object.freeze({ from: 21, to: 5, accent: 'green', label: 'night' }),
+]);
+
+/**
+ * Returns the accent for a whole hour of the day (0 to 23).
+ * Anything that is not an integer in that range gives 'green'. Never throws.
+ * @param {unknown} h
+ * @returns {string}
+ */
+export function accentForHour(h) {
+  if (!Number.isInteger(h) || h < 0 || h > 23) return 'green';
+  const slot = ACCENT_SCHEDULE.find((w) => (w.from < w.to
+    ? h >= w.from && h < w.to
+    : h >= w.from || h < w.to));
+  return slot ? slot.accent : 'green';
+}
+
+/** Hours (local time) at which a schedule slot starts. */
+const BOUNDARY_HOURS = Object.freeze([5, 11, 17, 21]);
+const MIN_DELAY_MS = 1000;
+const MAX_DELAY_MS = 86400000;
+const FALLBACK_DELAY_MS = 60000;
+
+/**
+ * Milliseconds until the next slot start (05:00, 11:00, 17:00, 21:00 local
+ * time) strictly after `now`. Targets are built with local-time Date
+ * constructors, so DST days are handled by the browser, not by adding 24 h.
+ * The result is clamped to [1000, 86400000]. A non-Date or invalid Date gives 60000.
+ * @param {unknown} now
+ * @returns {number}
+ */
+export function nextBoundaryMs(now) {
+  if (!(now instanceof Date) || Number.isNaN(now.getTime())) return FALLBACK_DELAY_MS;
+  const nowMs = now.getTime();
+  for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
+    for (const hour of BOUNDARY_HOURS) {
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, hour, 0, 0, 0);
+      const diff = target.getTime() - nowMs;
+      if (diff > 0) return Math.min(MAX_DELAY_MS, Math.max(MIN_DELAY_MS, diff));
+    }
+  }
+  return FALLBACK_DELAY_MS;
+}
+
+/**
+ * Reads the optional `?hour=N` preview from a query string. Only the canonical
+ * integers 0..23 are accepted (no leading zeros, no decoding); the first `hour=`
+ * wins. Same rule as the inline head script in index.html (a test keeps them equal).
+ * @param {unknown} search e.g. location.search
+ * @returns {number|null}
+ */
+export function parsePreviewHour(search) {
+  if (typeof search !== 'string') return null;
+  const match = /[?&]hour=([^&#]*)/.exec(search);
+  return match && /^([0-9]|1[0-9]|2[0-3])$/.test(match[1]) ? Number(match[1]) : null;
 }

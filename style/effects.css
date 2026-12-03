@@ -126,44 +126,6 @@ html[data-theme="dark"][data-accent="rose"] {
       linear-gradient(135deg, rgba(255, 255, 255, var(--gloss-a)), transparent 45%);
   }
 
-  /* accent palette button + popover (sibling of the scrolling link list) */
-  .nav-inner { position: relative; }
-  #palette-pop {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 16px; /* lines up with the button: container padding is 16px (24px from 760px up) */
-    z-index: 20;
-    width: max-content;
-    max-width: calc(100vw - 24px);
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow);
-  }
-  #palette-pop[hidden] { display: none; }
-  @media (min-width: 760px) { #palette-pop { right: 24px; } }
-  .palette-title { margin-bottom: 8px; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
-  .swatches { display: flex; gap: 10px; }
-  .swatch {
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 2px solid var(--surface);
-    border-radius: 50%;
-    box-shadow: 0 0 0 1px var(--border);
-    cursor: pointer;
-    transition: transform 0.15s ease;
-  }
-  .swatch:hover { transform: scale(1.12); }
-  .swatch[aria-checked="true"] { box-shadow: 0 0 0 3px var(--link); }
-  .swatch:focus-visible { outline-offset: 4px; } /* sits outside the checked ring so focus stays visible */
-  .swatch[data-accent="green"] { background: #5c9e1a; }
-  .swatch[data-accent="blue"] { background: #2f6fe0; }
-  .swatch[data-accent="violet"] { background: #7c4ddb; }
-  .swatch[data-accent="amber"] { background: #c26a00; }
-  .swatch[data-accent="rose"] { background: #e11d48; }
-
   /* thin scroll-progress bar under the nav (progressive enhancement, CSS only) */
   @supports (animation-timeline: scroll()) {
     nav.site-nav::after {
@@ -183,8 +145,6 @@ html[data-theme="dark"][data-accent="rose"] {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .swatch { transition: none; }
-    .swatch:hover { transform: none; }
     nav.site-nav::after { display: none; }
   }
   @media (prefers-reduced-transparency: reduce) {
@@ -199,7 +159,6 @@ html[data-theme="dark"][data-accent="rose"] {
 
 /* 4. Print: undo accent colours so paper output stays black on white */
 @media print {
-  #palette-btn, #palette-pop { display: none !important; }
   body::before { display: none !important; }
   html, html[data-accent], html[data-theme][data-accent], html:not([data-theme="light"])[data-accent] {
     --text: #000000 !important; --muted: #333333 !important; --link: #000000 !important; --border: #999999 !important;

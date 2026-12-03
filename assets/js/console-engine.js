@@ -23,10 +23,9 @@ export const SUGGESTIONS = [
 
 /** First words that are treated as commands. Order is part of the contract. */
 export const COMMAND_NAMES = [
-  'help', 'whoami', 'ls', 'cat', 'man', 'kubectl', 'resume', 'contact', 'theme', 'accent', 'bg', 'clear', 'sudo',
+  'help', 'whoami', 'ls', 'cat', 'man', 'kubectl', 'resume', 'contact', 'theme', 'bg', 'clear', 'sudo',
 ];
 
-const ACCENTS = ['green', 'blue', 'violet', 'amber', 'rose'];
 const DEFAULT_IDS = new Set(['summary', 'operations', 'skills', 'projects', 'education', 'publication', 'interests', 'console', 'top']);
 const RESUME_HREF = 'resume.pdf';
 const RESUME_LABEL = 'Résumé (PDF)';
@@ -521,7 +520,6 @@ function completionPhrases(cmd, kb) {
   switch (cmd) {
     case 'ls': return { depth: true, phrases: ['projects', 'skills'] };
     case 'theme': return { depth: true, phrases: ['dark', 'light'] };
-    case 'accent': return { depth: true, phrases: ACCENTS.slice() };
     case 'bg': return { depth: true, phrases: ['on', 'off'] };
     case 'kubectl': {
       return {
@@ -584,7 +582,6 @@ function commandBlocks(cmd, args, kb) {
     case 'man': return manBlocks(argText, kb);
     case 'kubectl': return kubectlBlocks(args, kb);
     case 'theme': return themeBlocks(argText);
-    case 'accent': return accentBlocks(argText);
     case 'bg': return bgBlocks(argText);
     case 'clear': return [{ type: 'clear' }];
     case 'sudo': return [textBlock('visitor is not in the sudoers file. This incident will be reported.')];
@@ -602,7 +599,7 @@ function helpBlocks() {
     'cat <file.md|project> - read a section or a project',
     'man <project> - project manual page',
     'kubectl get skills|pods|projects, kubectl describe skill <word>',
-    'theme dark|light, accent <colour>, bg on|off, clear',
+    'theme dark|light, bg on|off, clear',
     'Free text works too, for example "What is your eBPF experience?"',
   ];
   return [
@@ -740,11 +737,6 @@ function describeSkill(word, kb) {
 function themeBlocks(arg) {
   if (arg === 'dark' || arg === 'light') return [{ type: 'action', action: 'theme', value: arg }];
   return [errorBlock('usage: theme dark|light')];
-}
-
-function accentBlocks(arg) {
-  if (ACCENTS.includes(arg)) return [{ type: 'action', action: 'accent', value: arg }];
-  return [errorBlock(`usage: accent ${ACCENTS.join('|')}`)];
 }
 
 function bgBlocks(arg) {
