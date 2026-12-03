@@ -1,0 +1,261 @@
+/* Explore drawer tabs and the four graph views (Flame, Trace, Pods, Agent).
+   Tokens only: no colour literals. --accent and --accent-soft are used only on
+   borders, outlines, bars, dots and thin underlines, never as the background of
+   text. Every panel display rule is scoped with :not([hidden]) so that tabs.js
+   can hide inactive panels. Motion lives only inside the reduced-motion query. */
+
+/* ---- tab strip (pinned under the drawer head; never wraps, scrolls sideways) ---- */
+
+.explore-tabs {
+  display: flex; flex: 0 0 auto; flex-wrap: nowrap; gap: 0.25rem;
+  overflow-x: auto; overscroll-behavior-x: contain;
+  background: var(--bg); border-bottom: 1px solid var(--border);
+}
+
+.explore-tabs [role="tab"] {
+  flex: 0 0 auto; min-height: 44px; margin: 0; padding: 0.5rem 0.9rem;
+  border: 0; border-bottom: 3px solid transparent; border-radius: 0;
+  background: transparent; color: var(--muted); font: inherit; font-weight: 500;
+  white-space: nowrap; cursor: pointer;
+}
+
+.explore-tabs [role="tab"]:hover { background: var(--hover); }
+
+.explore-tabs [role="tab"][aria-selected="true"] {
+  border-bottom-color: var(--accent); color: var(--text); font-weight: 700;
+}
+
+.explore-tabs [role="tab"]:focus-visible,
+.explore-panel:focus-visible,
+button.span-head:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+
+/* ---- panels: only the active (not hidden) panel is shown and scrolls ---- */
+
+.explore-panel[hidden] { display:none; }
+
+.explore-panel {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  padding: 0.75rem 0.25rem 1rem; overflow-wrap: anywhere;
+}
+
+.explore-panel h3 { margin: 0.5rem 0 0.25rem; font-size: 1.05rem; }
+
+.graph { margin: 0; }
+
+.graph-note { margin: 0.25rem 0 0.75rem; color: var(--muted); font-size: 0.9rem; }
+
+.graph-error {
+  margin: 0.5rem 0; padding: 0.4rem 0.6rem; color: var(--text); font-weight: 700;
+  border-left: 0.25rem solid var(--accent);
+}
+
+.graph-loading { margin: 0.5rem 0; color: var(--muted); font-style: italic; }
+
+.graph-empty-text { margin: 0.5rem 0; color: var(--muted); }
+
+/* ---- flame: height of a frame = number of listed leaf rows ---- */
+
+.flame {
+  display: grid; grid-auto-rows: minmax(1.75rem, auto);
+  grid-template-columns: 1.75rem 1.75rem minmax(4rem, 7rem) 1fr;
+  gap: 0.25rem; align-items: stretch;
+}
+
+.frame {
+  box-sizing: border-box; min-width: 0; margin: 0; padding: 0.2rem 0.35rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: 0.85rem; line-height: 1.3; overflow-wrap: anywhere;
+}
+
+.frame-d0,
+.frame-d1 { writing-mode: vertical-rl; font-weight: 700; text-align: center; }
+
+.frame-d0 { background: var(--bg); }
+
+.frame-d1 { background: var(--hover); }
+
+.frame-d2 { font-weight: 600; overflow-wrap: break-word; } /* category names split only when one word cannot fit */
+
+.frame-d3 { background: var(--bg); }
+
+.frame-label { display: block; }
+
+/* ---- trace: axis and every span head share one grid so bars line up with ticks ---- */
+
+.trace-axis,
+.span-head {
+  display: grid; grid-template-columns: minmax(7rem, 38%) 1fr; column-gap: 0.5rem;
+  padding: 0.4rem 0.5rem; border: 1px solid var(--border); box-sizing: border-box;
+  width: 100%;
+}
+
+.trace-axis { border-color: transparent; margin: 0 0 0.25rem; }
+
+.span-head {
+  align-items: center; margin: 0; background: var(--surface); color: var(--text);
+  font: inherit; text-align: left;
+}
+
+button.span-head { min-height: 44px; cursor: pointer; }
+
+button.span-head:hover { background: var(--hover); }
+
+.span-meta,
+.trace-spacer { grid-column: 1; min-width: 0; }
+
+.span-meta {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.span-title { font-weight: 700; overflow-wrap: anywhere; }
+
+.span-date { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+
+.span-private {
+  padding: 0 0.4rem; border: 1px solid var(--border); border-radius: 999px;
+  color: var(--muted); font-size: 0.75rem;
+}
+
+.trace-lane,
+.span-track,
+.trace-ticks {
+  grid-column: 2; position: relative; margin-right: 0.4rem; overflow: visible;
+  height: 0.6rem; min-width: 0;
+}
+
+.trace-ticks { height: 1.2rem; }
+
+.span-bar {
+  position: absolute; top: 0; bottom: 0; min-width: 0.4rem; box-sizing: border-box;
+  background: var(--accent); border: 1px solid var(--link);
+}
+
+.trace-tick {
+  position: absolute; top: 0; bottom: 0; padding-left: 0.2rem;
+  border-left: 1px solid var(--border); color: var(--muted);
+  font-size: 0.75rem; line-height: 1; white-space: nowrap;
+}
+/* The last label hangs to the left of its tick so it never pushes past the lane's right edge. */
+.trace-tick:last-child {
+  padding-left: 0; padding-right: 0.2rem; border-left: 0;
+  border-right: 1px solid var(--border); transform: translateX(-100%);
+}
+/* A faint baseline so each one-month bar reads against the year ticks. */
+.span-track::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 720px) {
+  /* Narrow lanes cannot fit six year labels: keep the tick lines, label every other one. */
+  .trace-tick:nth-child(even) { font-size: 0; padding: 0; }
+}
+
+.trace-list { list-style: none; margin: 0; padding: 0; }
+
+.trace-list > li { margin: 0 0 0.5rem; }
+
+.span-details {
+  margin: 0; padding: 0.4rem 0.5rem 0.4rem 1.2rem; border: 1px solid var(--border);
+  border-top: 0; color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere;
+}
+
+.span-details[hidden] { display: none; }
+
+.trace-undated { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.85rem; }
+
+/* ---- pods: a terminal-style listing of namespaces (categories) and pods (skills) ---- */
+
+.cluster { display: grid; gap: 0.75rem; }
+
+.cluster-cmd {
+  margin: 0; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem; overflow-wrap: anywhere;
+}
+
+.ns {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem;
+  margin: 0; padding: 0.5rem 0.6rem; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); overflow-wrap: anywhere;
+}
+
+.ns-title { margin: 0; font-size: 0.95rem; }
+
+.ns-slug {
+  color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+.ns .pods { flex: 1 1 100%; }
+
+.pods { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; margin: 0.25rem 0 0; padding: 0; }
+
+.pod {
+  display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%;
+  padding: 0.2rem 0.6rem; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--bg); color: var(--text); font-size: 0.85rem; overflow-wrap: anywhere;
+}
+
+.pod-dot {
+  flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent);
+}
+
+.pod-name { min-width: 0; }
+
+.cluster-count { margin: 0; color: var(--muted); font-size: 0.85rem; }
+
+/* ---- loop: a simplified cycle with its quoted steps ---- */
+
+.loop { display: grid; justify-items: center; gap: 0.75rem; margin: 0; }
+
+.loop-svg { display: block; width: 100%; max-width: 15rem; height: auto; }
+
+.loop-node circle,
+.loop-node rect { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+
+.loop-node text {
+  fill: var(--text); font-size: 13px; font-weight: 700;
+  text-anchor: middle; dominant-baseline: middle;
+}
+
+.loop-arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+
+.loop-dot { fill: var(--accent); stroke: var(--link); stroke-width: 1; transform-box: view-box; transform-origin: 120px 120px; }
+
+.loop-steps {
+  width: 100%; box-sizing: border-box; margin: 0; padding: 0.5rem 0.5rem 0.5rem 2rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+
+.loop-steps li { margin: 0.35rem 0; overflow-wrap: anywhere; }
+
+.loop-steps strong { font-weight: 700; }
+
+.loop-steps span { display: block; color: var(--muted); font-style: italic; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .loop-dot { animation: loop-travel 8s linear infinite; }
+
+  @keyframes loop-travel {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+}
+
+/* ---- narrow screens: tighter padding and columns, nothing wider than the drawer ---- */
+
+@media (max-width: 720px) {
+  .explore-tabs [role="tab"] { padding: 0.5rem 0.7rem; }
+
+  .explore-panel { padding: 0.5rem 0.15rem 0.75rem; }
+
+  .flame { grid-template-columns: 1.75rem 1.75rem 6.25rem 1fr; gap: 0.2rem; }
+
+  .frame { padding: 0.15rem 0.25rem; }
+
+  .ns { padding: 0.4rem 0.45rem; }
+
+  .loop-steps { padding-left: 1.6rem; }
+}

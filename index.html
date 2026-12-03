@@ -18,6 +18,7 @@
 <link href="style/style.css" rel="stylesheet">
 <link href="style/effects.css" rel="stylesheet">
 <link href="style/console.css" rel="stylesheet">
+<link rel="stylesheet" href="style/graphs.css">
 <link href="style/impact.css" rel="stylesheet">
 <link href="https://maxcdn.bootstrapcdn.com/font-awesome/4.6.3/css/font-awesome.min.css" rel="stylesheet" integrity="sha384-T8Gy5hrqNKT+hzMclPo118YTQO6cYprQmhrYwIiQ/3axmI1hQomh7Ud2hPOy8SP1" crossorigin="anonymous">
 </head>
@@ -189,6 +190,14 @@
     <h2 id="explore-title">Explore my work</h2>
     <button id="explore-close" class="icon-btn" type="button" aria-label="Close explore panel"><i class="fa fa-times" aria-hidden="true"></i></button>
   </div>
+  <div class="explore-tabs" role="tablist" aria-label="Explore views">
+    <button type="button" role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="true" tabindex="0">Chat</button>
+    <button type="button" role="tab" id="tab-flame" aria-controls="panel-flame" aria-selected="false" tabindex="-1">Flame</button>
+    <button type="button" role="tab" id="tab-trace" aria-controls="panel-trace" aria-selected="false" tabindex="-1">Trace</button>
+    <button type="button" role="tab" id="tab-pods" aria-controls="panel-pods" aria-selected="false" tabindex="-1">Pods</button>
+    <button type="button" role="tab" id="tab-agent" aria-controls="panel-agent" aria-selected="false" tabindex="-1">Agent</button>
+  </div>
+<div id="panel-chat" class="explore-panel" role="tabpanel" aria-labelledby="tab-chat">
   <p class="console-intro">Run a command or ask a question. Answers come from this page (no AI model, nothing leaves your browser).</p>
   <form id="console-form">
     <label for="console-input" class="sr-only">Ask a question or run a command</label>
@@ -199,6 +208,11 @@
   <div id="console-chips" role="group" aria-label="Example commands"></div>
   <small class="console-hint">Tip: press Ctrl/Cmd+K anywhere to open this panel. Esc closes it.</small>
   <div id="console-output" role="log" aria-live="polite" aria-relevant="additions" aria-label="Console output" data-empty="true"></div>
+</div>
+  <section id="panel-flame" class="explore-panel" role="tabpanel" aria-labelledby="tab-flame" tabindex="0"></section>
+  <section id="panel-trace" class="explore-panel" role="tabpanel" aria-labelledby="tab-trace" tabindex="0"></section>
+  <section id="panel-pods" class="explore-panel" role="tabpanel" aria-labelledby="tab-pods" tabindex="0"></section>
+  <section id="panel-agent" class="explore-panel" role="tabpanel" aria-labelledby="tab-agent" tabindex="0"></section>
 </dialog>
 
 <script type="module" src="assets/js/ui.js"></script>
@@ -206,6 +220,7 @@
 <script type="module" src="assets/js/timeofday.js"></script>
 <script type="module" src="assets/js/fx.js"></script>
 <script type="module" src="assets/js/console.js"></script>
+<script type="module" src="assets/js/graphs.js"></script>
 <script type="module" src="assets/js/ebpf.js"></script>
 </body>
 </html>

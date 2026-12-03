@@ -4,6 +4,13 @@
 
 #explore-drawer:not([open]) { display: none; }
 
+/* The Chat tab is a panel wrapper now: it keeps the drawer's vertical flex column and scrolls
+   inside the drawer while the head and tab strip stay pinned. Scoped with :not([hidden]) so
+   tabs.js can hide it (an ID selector without it would beat [hidden]). */
+#panel-chat:not([hidden]) { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; overflow-y: auto; }
+
+.explore-panel[hidden] { display: none; }
+
 #explore-btn[hidden] { display: none !important; }
 
 #explore-drawer {

@@ -10,6 +10,7 @@
 import { setBackground } from './ebpf.js';
 import { SUGGESTIONS, buildKnowledge, run, complete, safeHref } from './console-engine.js';
 import { normalizeProjects } from './lib.js';
+import { initTabs } from './tabs.js';
 
 const MAX_ENTRIES = 8;
 const MAX_HISTORY = 30;
@@ -25,6 +26,8 @@ function init() {
   // Native <dialog> support is required; without it the Explore button stays hidden.
   const supported = Boolean(dlg) && typeof dlg.showModal === 'function';
   if (!btn || !dlg || !closeBtn || !form || !input || !output || !chips || !supported) return;
+  // Tabs are optional: when the markup is not coherent, initTabs returns null and Chat-only works as before.
+  const tabs = initTabs(dlg);
 
   const history = [];
   let historyPos = 0;
@@ -283,12 +286,17 @@ function init() {
     dlg.showModal();
     btn.setAttribute('aria-expanded', 'true');
     document.documentElement.classList.add('explore-open');
+    tabs && tabs.select('chat');
     input.focus();
   }
 
   function openOrFocus() {
-    if (dlg.open) input.focus();
-    else open();
+    if (dlg.open) {
+      tabs && tabs.select('chat');
+      input.focus();
+    } else {
+      open();
+    }
   }
 
   btn.addEventListener('click', openOrFocus);
