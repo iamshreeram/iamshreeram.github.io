@@ -201,7 +201,8 @@ test('T7 index.html: no palette picker; time-of-day wiring; head script', () => 
   assert.doesNotMatch(h, /\son[a-z]+\s*=\s*["']/i, 'no inline event handlers');
   assert.match(h, /<script type="module" src="assets\/js\/timeofday\.js"><\/script>/);
   assert.match(h, /<script type="module" src="assets\/js\/fx\.js"><\/script>/);
-  assert.match(h, /<footer class="site-footer">[\s\S]*Accent colour follows your local time: morning amber, afternoon violet, evening rose, night green\.[\s\S]*<\/footer>/);
+  assert.match(h, /<footer class="site-footer">[\s\S]*All rights reserved\.[\s\S]*<\/footer>/, 'the footer keeps its copyright line');
+  assert.doesNotMatch(h, /Accent colour follows your local time/, 'the accent behaviour is not announced in the footer');
 });
 
 test('T6b fx.js: scoped sheen, guarded, no fixed backgrounds', () => {
