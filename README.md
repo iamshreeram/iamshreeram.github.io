@@ -6,8 +6,8 @@ Personal website (GitHub Pages, iamshreeram.github.io): a static page with a Rel
 
 ```
 index.html            page
-style/*.css           styles: style.css (themes, mobile, print), effects.css (accents, glass, sheen), console.css, impact.css (Impact tiles, background canvas)
-assets/js/            lib.js (no DOM, incl. the accent schedule), projects.js, ui.js (theme, nav), timeofday.js (accent by local time), fx.js, console*.js (explore console), ebpf*.js (decorative eBPF background)
+style/*.css           styles: style.css (themes, mobile, print), effects.css (accents, glass, sheen), console.css, graphs.css (Explore tabs and views), impact.css (Impact tiles, background canvas)
+assets/js/            lib.js (no DOM, incl. the accent schedule), projects.js, ui.js (theme, nav), timeofday.js (accent by local time), fx.js, console*.js (explore console), tabs.js (drawer tabs), graphs*.js (Explore views), ebpf*.js (decorative eBPF background)
 data/projects.json    curated projects
 resume.pdf            résumé linked from the header
 tests/                node:test checks
@@ -51,6 +51,9 @@ One of `url` or `repo` is required unless `private` is `true`. Invalid entries a
 
 **To add when a link exists:** Budget Buyers (Nov 2014, backend for finding inexpensive products). No public repo link was found, so it is unpublished.
 
+## Explore drawer
+Chat, Flame graph, Trace, Pods and Agent tabs. The graph views use only the page's skills and `data/projects.json`. Durations are not published, so trace bars are one month wide and flame height is the item count; no health or status data is invented. Code: `assets/js/tabs.js`, `graphs-model.js`, `graphs.js`, `style/graphs.css`.
+
 ## Tests and checks
 
 ```sh
@@ -61,8 +64,5 @@ Check 320, 375 and 1280 px widths: no sideways scroll, and every link works.
 
 ## Deploy
 
-GitHub Pages serves `master` from the repository root; `.nojekyll` keeps files unchanged.
+GitHub Pages serves `master` from the repository root; `.nojekyll` keeps files unchanged. License: [LICENSE](LICENSE).
 
-## License
-
-See [LICENSE](LICENSE).

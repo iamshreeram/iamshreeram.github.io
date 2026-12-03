@@ -36,9 +36,9 @@ function blockAfter(src, startRe) {
 }
 
 test('files: modernised original; old strobe script and redesign leftovers gone', () => {
-  for (const f of ['index.html', 'style/style.css', 'style/effects.css', 'style/console.css', 'style/impact.css', 'assets/js/console-engine.js', 'assets/js/ebpf.js', 'assets/js/ebpf-controller.js', 'assets/js/ebpf-sim.js', 'assets/js/console.js', 'assets/js/lib.js', 'assets/js/projects.js', 'assets/js/ui.js', 'assets/js/timeofday.js', 'assets/js/fx.js', 'data/projects.json', 'resume.pdf', 'favicon.ico']) assert.ok(existsSync(join(root, f)), f);
+  for (const f of ['index.html', 'style/style.css', 'style/effects.css', 'style/console.css', 'style/impact.css', 'style/graphs.css', 'assets/js/console-engine.js', 'assets/js/ebpf.js', 'assets/js/ebpf-controller.js', 'assets/js/ebpf-sim.js', 'assets/js/console.js', 'assets/js/tabs.js', 'assets/js/graphs-model.js', 'assets/js/graphs.js', 'assets/js/lib.js', 'assets/js/projects.js', 'assets/js/ui.js', 'assets/js/timeofday.js', 'assets/js/fx.js', 'data/projects.json', 'resume.pdf', 'favicon.ico']) assert.ok(existsSync(join(root, f)), f);
   for (const f of ['script.js', 'assets/css', 'assets/js/common.js', 'gallery.html', 'add.html', 'docs', 'scripts']) assert.equal(existsSync(join(root, f)), false, f + ' must not exist');
-  assert.deepEqual(readdirSync(join(root, 'assets/js')).sort(), ['console-engine.js', 'console.js', 'ebpf-controller.js', 'ebpf-sim.js', 'ebpf.js', 'fx.js', 'lib.js', 'projects.js', 'timeofday.js', 'ui.js']);
+  assert.deepEqual(readdirSync(join(root, 'assets/js')).sort(), ['console-engine.js', 'console.js', 'ebpf-controller.js', 'ebpf-sim.js', 'ebpf.js', 'fx.js', 'graphs-model.js', 'graphs.js', 'lib.js', 'projects.js', 'tabs.js', 'timeofday.js', 'ui.js']);
 });
 
 test('index.html: head (charset, viewport, SEO/social, fonts without @import, pre-paint theme)', () => {
