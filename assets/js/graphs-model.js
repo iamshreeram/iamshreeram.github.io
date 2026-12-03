@@ -21,7 +21,7 @@
 export const FLAME_NOTE = 'Height is the number of listed items, not time.';
 
 /** Note shown above the project trace. */
-export const TRACE_NOTE = 'Each bar sits at the month the project is dated. Durations are not published, so every bar is one month wide.';
+export const TRACE_NOTE = 'Each project bar sits at the month it is dated. Durations are not published, so project bars are one month wide. Year and Projects bars cover the first to last dated project inside them.';
 
 /** Note shown above the agent loop. */
 export const LOOP_NOTE = 'A simplification of how I use telemetry. The wording is quoted from the Summary and Reliability sections.';
@@ -126,6 +126,11 @@ export function uniqueSlugs(names) {
     out.push(candidate);
   }
   return out;
+}
+
+/** Tone for an index: 1 to 8, wrapping. 0 is reserved for neutral. */
+function toneOf(index) {
+  return (index % 8) + 1;
 }
 
 /** Array or empty array. */
@@ -233,32 +238,42 @@ function byNewest(a, b) {
 
 /* --------------------------------------------------------------- flame */
 
-function leafNode(label, short) {
-  return { label, short, kind: 'leaf', children: [] };
+function leafNode(label, short, tone = 0) {
+  return { label, short, kind: 'leaf', tone, children: [] };
 }
 
-function categoryNode(category) {
-  if (category.items.length === 0) return leafNode(category.name, category.name);
+function categoryNode(category, index) {
+  const tone = toneOf(index);
+  if (category.items.length === 0) return leafNode(category.name, category.name, tone);
   return {
     label: category.name,
     short: category.name,
     kind: 'category',
-    children: category.items.map((item) => leafNode(item, item)),
+    tone,
+    children: category.items.map((item) => leafNode(item, item, tone)),
   };
 }
 
+/** Tone per distinct dated year: rank in ascending order, then toneOf(rank). */
+function yearTones(sorted) {
+  const years = [...new Set(sorted.map((p) => p.year).filter((y) => y !== null))]
+    .sort((a, b) => Number(a) - Number(b));
+  return new Map(years.map((y, rank) => [y, toneOf(rank)]));
+}
+
 /** Year buckets for sorted projects, newest year first, Undated last. */
-function yearNodes(sorted) {
+function yearNodes(sorted, tones) {
   const years = [];
   for (const project of sorted) {
     const key = project.year;
     let bucket = years[years.length - 1];
     if (bucket === undefined || bucket.key !== key) {
       const label = key === null ? UNDATED : key;
-      bucket = { key, label, short: label, kind: 'year', children: [] };
+      const tone = key === null ? 0 : tones.get(key);
+      bucket = { key, label, short: label, kind: 'year', tone, children: [] };
       years.push(bucket);
     }
-    bucket.children.push(leafNode(project.title, shorten(project.title)));
+    bucket.children.push(leafNode(project.title, shorten(project.title), bucket.tone));
   }
   return years;
 }
@@ -267,13 +282,25 @@ function yearNodes(sorted) {
 function flameTree(skills, sortedProjects) {
   const groups = [];
   if (skills.length > 0) {
-    groups.push({ label: 'Skills', short: 'Skills', kind: 'group', children: skills.map(categoryNode) });
+    groups.push({
+      label: 'Skills',
+      short: 'Skills',
+      kind: 'group',
+      tone: 0,
+      children: skills.map((category, i) => categoryNode(category, i)),
+    });
   }
   if (sortedProjects.length > 0) {
-    groups.push({ label: 'Projects', short: 'Projects', kind: 'group', children: yearNodes(sortedProjects) });
+    groups.push({
+      label: 'Projects',
+      short: 'Projects',
+      kind: 'group',
+      tone: 0,
+      children: yearNodes(sortedProjects, yearTones(sortedProjects)),
+    });
   }
   if (groups.length === 0) return null;
-  return { label: ROOT_LABEL, short: ROOT_LABEL, kind: 'root', children: groups };
+  return { label: ROOT_LABEL, short: ROOT_LABEL, kind: 'root', tone: 0, children: groups };
 }
 
 /**
@@ -293,6 +320,7 @@ function layoutFlame(tree) {
       row: leaves,
       span: 0,
       kind: node.kind,
+      tone: node.tone,
     };
     nodes.push(entry);
     depth = Math.max(depth, level + 1);
@@ -357,43 +385,88 @@ function traceTicks(min, max, months) {
 }
 
 /**
+ * Table rows for the trace: a root row, then each year newest first (year row
+ * followed by that year's spans in span order). Empty when there are no spans.
+ * @param {object[]} spans
+ * @param {number[]} years distinct dated years, ascending
+ * @param {Map<number, number>} tones
+ */
+function traceRows(spans, years, tones) {
+  if (spans.length === 0) return [];
+  const rows = [{
+    id: 'r', kind: 'root', depth: 0, title: 'Projects', short: 'Projects',
+    count: spans.length, start: 0, width: 1, tone: 0,
+  }];
+  for (const year of [...years].reverse()) {
+    const kids = spans.map((s, i) => ({ s, i })).filter(({ s }) => s.year === year);
+    const first = Math.min(...kids.map(({ s }) => s.start));
+    const last = Math.max(...kids.map(({ s }) => s.start + s.width));
+    const label = String(year);
+    const tone = tones.get(year);
+    rows.push({
+      id: 'y' + year, kind: 'year', depth: 1, title: label, short: label,
+      count: kids.length, start: first, width: last - first, tone,
+    });
+    for (const { s, i } of kids) {
+      rows.push({
+        id: s.id, kind: 'span', depth: 2, index: i, title: s.title, short: s.short,
+        date: s.date, details: s.details, private: s.private,
+        start: s.start, width: s.width, year: s.year, tone: s.tone,
+      });
+    }
+  }
+  return rows;
+}
+
+/**
  * Project trace model. Spans come from dated projects only. Each bar is one
  * month wide and sits at the month it is dated.
  * @param {{projects?: unknown}} input
- * @returns {{axis: object|null, spans: object[], undated: string[]}}
+ * @returns {{axis: object|null, spans: object[], undated: string[], rows: object[], summary: object|null}}
  */
 export function buildTrace(input) {
   try {
     const projects = normalizeProjects(field(recordOr(input), 'projects'));
     const undated = projects.filter((p) => p.mi === null).map((p) => p.title);
     const dated = projects.filter((p) => p.mi !== null).sort(byNewest);
-    if (dated.length === 0) return { axis: null, spans: [], undated };
+    if (dated.length === 0) return { axis: null, spans: [], undated, rows: [], summary: null };
 
     const min = dated.reduce((lo, p) => Math.min(lo, p.mi), Infinity);
     const max = dated.reduce((hi, p) => Math.max(hi, p.mi), -Infinity);
     const months = max - min + 1;
-    const spans = dated.map((p, i) => ({
-      id: 't' + i,
-      title: p.title,
-      short: shorten(p.title),
-      date: p.date,
-      details: p.details,
-      private: p.isPrivate,
-      start: (p.mi - min) / months,
-      width: 1 / months,
-    }));
+    const years = [...new Set(dated.map((p) => Math.floor(p.mi / 12)))].sort((a, b) => a - b);
+    const tones = new Map(years.map((y, rank) => [y, toneOf(rank)]));
+    const spans = dated.map((p, i) => {
+      const year = Math.floor(p.mi / 12);
+      return {
+        id: 't' + i,
+        title: p.title,
+        short: shorten(p.title),
+        date: p.date,
+        details: p.details,
+        private: p.isPrivate,
+        start: (p.mi - min) / months,
+        width: 1 / months,
+        year,
+        tone: tones.get(year),
+      };
+    });
+    const startMonth = monthText(min);
+    const endMonth = monthText(max);
     return {
       axis: {
-        startMonth: monthText(min),
-        endMonth: monthText(max),
+        startMonth,
+        endMonth,
         months,
         ticks: traceTicks(min, max, months),
       },
       spans,
       undated,
+      rows: traceRows(spans, years, tones),
+      summary: { count: spans.length, startMonth, endMonth, years: years.length },
     };
   } catch (_error) {
-    return { axis: null, spans: [], undated: [] };
+    return { axis: null, spans: [], undated: [], rows: [], summary: null };
   }
 }
 
@@ -411,15 +484,18 @@ export function buildCluster(input) {
     let podCount = 0;
     const namespaces = skills.map((category, i) => {
       const podSlugs = uniqueSlugs(category.items);
+      const tone = toneOf(i);
       podCount += category.items.length;
       return {
         id: 'n' + i,
         name: category.name,
         slug: namespaceSlugs[i],
+        tone,
         pods: category.items.map((name, j) => ({
           id: 'p' + i + '-' + j,
           name,
           slug: podSlugs[j],
+          tone,
         })),
       };
     });
