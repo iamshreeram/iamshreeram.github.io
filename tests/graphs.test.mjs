@@ -632,7 +632,7 @@ test('GS-4 graphs.css: tokens only, panel display scoped to :not([hidden]), moti
 
 test('GS-5 graphs.css: text-bearing selectors never paint with the accent', () => {
   const rs = rules(read('style/graphs.css'));
-  const textBearing = /\.(frame|frame-label|span-head|span-meta|span-title|span-date|span-private|ns|ns-title|ns-slug|pod|pod-name|loop-steps|graph-note|graph-error|graph-loading|graph-empty-text|cluster-count|trace-undated|explore-tabs|stat|stat-value|stat-label|ns-count|pod-slug|trace-summary|span-count)(?![\w-])/;
+  const textBearing = /\.(frame|frame-label|span-head|span-meta|span-title|span-date|span-private|ns|ns-title|ns-slug|pod|pod-name|loop-steps|graph-note|graph-error|graph-loading|graph-empty-text|frame-d\d|trace-undated|explore-tabs|stat|stat-value|stat-label|ns-count|pod-slug|trace-summary|span-count)(?![\w-])/;
   for (const { sel, body } of rs) {
     if (!textBearing.test(sel)) continue;
     assert.doesNotMatch(body, /background[^;]*var\(\s*--(accent|accent-soft|link|tone(?!-soft)|g[1-8](?!s))\b/, `text-bearing rule uses an accent or strong-tone background: ${sel}`);
@@ -680,6 +680,7 @@ test('GS-6 graphs.css: trace and flame geometry contract', () => {
   assert.match(bodyOf(/^\.ns$/), /border-top:\s*4px\s+solid\s+var\(--tone,\s*var\(--border\)\)/);
   assert.match(bodyOf(/^ul\.pods$|^\.pods$/), /display:\s*grid/); assert.match(bodyOf(/^ul\.pods$|^\.pods$/), /repeat\(auto-fill,\s*minmax\(10rem,\s*1fr\)\)/);
   assert.match(bodyOf(/^\.pod$|^li\.pod$/), /var\(--tone-soft,\s*var\(--surface\)\)/);
+  assert.match(css, /@media\s*\(max-width:\s*720px\)\s*\{[\s\S]*?\.pods\s*\{\s*grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(8\.5rem,\s*1fr\)\)/, 'the narrow-screen pod grid: one column at 320px, two from about 390px');
   assert.match(bodyOf(/^\.ns-icon$/), /clip-path:\s*polygon/);
   for (let i = 1; i <= 8; i++) assert.match(css, new RegExp(`\\.tone-${i}\\s*\\{[^}]*--tone:\\s*var\\(--g${i}\\)[^}]*--tone-soft:\\s*var\\(--g${i}s\\)`), 'utility class .tone-' + i);
 });

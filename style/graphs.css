@@ -302,8 +302,6 @@ button.span-head { min-height: 44px; cursor: pointer; }
   font-size: 0.75rem; overflow-wrap: anywhere;
 }
 
-.cluster-count { margin: 0; color: var(--muted); font-size: 0.85rem; }
-
 /* ---- loop: a simplified cycle with its quoted steps ---- */
 
 .loop { display: grid; justify-items: center; gap: 0.75rem; margin: 0; }
