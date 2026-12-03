@@ -1,8 +1,45 @@
 /* Explore drawer tabs and the four graph views (Flame, Trace, Pods, Agent).
-   Tokens only: no colour literals. --accent and --accent-soft are used only on
-   borders, outlines, bars, dots and thin underlines, never as the background of
-   text. Every panel display rule is scoped with :not([hidden]) so that tabs.js
-   can hide inactive panels. Motion lives only inside the reduced-motion query. */
+   Hex colour literals appear only in the three categorical palette blocks below.
+   Everywhere else colour comes from the tokens in style.css or from the palette tones.
+   --accent and --accent-soft are used only on borders, outlines, bars, dots and
+   thin underlines, never as the background of text. Every panel display rule is
+   scoped with :not([hidden]) so that tabs.js can hide inactive panels. Motion lives
+   only inside the reduced-motion query. */
+
+/* ---- categorical palette: strong tones for bars, dots, swatches and borders;
+        soft opaque tints for backgrounds behind text ---- */
+
+:root {
+  --g1: #2563eb; --g2: #7c3aed; --g3: #0f766e; --g4: #b45309;
+  --g5: #be123c; --g6: #0369a1; --g7: #4d7c0f; --g8: #a21caf;
+  --g1s: #dbe7fd; --g2s: #e9defd; --g3s: #d5efe9; --g4s: #fbe8d0;
+  --g5s: #fbdde5; --g6s: #d6e9f6; --g7s: #e3efd2; --g8s: #f6dcf8;
+}
+
+html[data-theme="dark"] {
+  --g1: #60a5fa; --g2: #a78bfa; --g3: #2dd4bf; --g4: #fbbf24;
+  --g5: #fb7185; --g6: #38bdf8; --g7: #a3e635; --g8: #e879f9;
+  --g1s: #1b2a4a; --g2s: #2b2245; --g3s: #123a36; --g4s: #3d2e0f;
+  --g5s: #40202a; --g6s: #11344a; --g7s: #2c3a12; --g8s: #3a1f40;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --g1: #60a5fa; --g2: #a78bfa; --g3: #2dd4bf; --g4: #fbbf24;
+    --g5: #fb7185; --g6: #38bdf8; --g7: #a3e635; --g8: #e879f9;
+    --g1s: #1b2a4a; --g2s: #2b2245; --g3s: #123a36; --g4s: #3d2e0f;
+    --g5s: #40202a; --g6s: #11344a; --g7s: #2c3a12; --g8s: #3a1f40;
+  }
+}
+
+.tone-1 { --tone: var(--g1); --tone-soft: var(--g1s); }
+.tone-2 { --tone: var(--g2); --tone-soft: var(--g2s); }
+.tone-3 { --tone: var(--g3); --tone-soft: var(--g3s); }
+.tone-4 { --tone: var(--g4); --tone-soft: var(--g4s); }
+.tone-5 { --tone: var(--g5); --tone-soft: var(--g5s); }
+.tone-6 { --tone: var(--g6); --tone-soft: var(--g6s); }
+.tone-7 { --tone: var(--g7); --tone-soft: var(--g7s); }
+.tone-8 { --tone: var(--g8); --tone-soft: var(--g8s); }
 
 /* ---- tab strip (pinned under the drawer head; never wraps, scrolls sideways) ---- */
 
@@ -56,7 +93,7 @@ button.span-head:focus-visible {
 
 .graph-empty-text { margin: 0.5rem 0; color: var(--muted); }
 
-/* ---- flame: height of a frame = number of listed leaf rows ---- */
+/* ---- flame: height of a frame = number of listed leaf rows; colour = category ---- */
 
 .flame {
   display: grid; grid-auto-rows: minmax(1.75rem, auto);
@@ -66,7 +103,8 @@ button.span-head:focus-visible {
 
 .frame {
   box-sizing: border-box; min-width: 0; margin: 0; padding: 0.2rem 0.35rem;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-left: 4px solid var(--tone, var(--border));
+  background: var(--surface); color: var(--text);
   font-size: 0.85rem; line-height: 1.3; overflow-wrap: anywhere;
 }
 
@@ -79,41 +117,56 @@ button.span-head:focus-visible {
 
 .frame-d2 { font-weight: 600; overflow-wrap: break-word; } /* category names split only when one word cannot fit */
 
-.frame-d3 { background: var(--bg); }
+.frame-d2,
+.frame-d3 { background: var(--tone-soft, var(--surface)); }
 
 .frame-label { display: block; }
 
-/* ---- trace: axis and every span head share one grid so bars line up with ticks ---- */
+/* ---- trace: a waterfall. Each row is a label column and a lane column; the axis
+        and every row head share one grid so bars line up with the ticks. ---- */
+
+.trace-summary { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.85rem; }
 
 .trace-axis,
 .span-head {
   display: grid; grid-template-columns: minmax(7rem, 38%) 1fr; column-gap: 0.5rem;
-  padding: 0.4rem 0.5rem; border: 1px solid var(--border); box-sizing: border-box;
-  width: 100%;
+  padding: 0 0.5rem; box-sizing: border-box; width: 100%;
 }
 
-.trace-axis { border-color: transparent; margin: 0 0 0.25rem; }
+.trace-axis { margin: 0 0 0.25rem; border-bottom: 1px solid var(--border); }
 
 .span-head {
-  align-items: center; margin: 0; background: var(--surface); color: var(--text);
-  font: inherit; text-align: left;
+  align-items: stretch; margin: 0; background: transparent; color: var(--text);
+  font: inherit; text-align: left; border: 0; border-radius: 0;
 }
 
 button.span-head { min-height: 44px; cursor: pointer; }
 
-button.span-head:hover { background: var(--hover); }
+.trace-list .span-head:hover { background: var(--hover); }
 
 .span-meta,
 .trace-spacer { grid-column: 1; min-width: 0; }
 
 .span-meta {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.5rem;
-  overflow-wrap: anywhere;
+  display: flex; flex-wrap: wrap; align-items: center; align-content: center;
+  gap: 0.2rem 0.5rem; padding: 0.4rem 0; overflow-wrap: anywhere;
 }
 
-.span-title { font-weight: 700; overflow-wrap: anywhere; }
+.span-swatch {
+  width: 0.7rem; height: 0.7rem; flex: none; border-radius: 2px;
+  background: var(--tone, var(--muted));
+}
+
+/* The title may shrink and wrap beside its swatch; the date and badge wrap below only when they must. */
+.span-title { flex: 1 1 4rem; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+
+.span-root .span-title { font-weight: 700; }
+
+.span-year .span-title { font-weight: 600; }
 
 .span-date { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+
+.span-count { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 
 .span-private {
   padding: 0 0.4rem; border: 1px solid var(--border); border-radius: 999px;
@@ -122,16 +175,24 @@ button.span-head:hover { background: var(--hover); }
 
 .trace-lane,
 .span-track,
-.trace-ticks {
-  grid-column: 2; position: relative; margin-right: 0.4rem; overflow: visible;
-  height: 0.6rem; min-width: 0;
-}
+.trace-ticks { grid-column: 2; position: relative; min-width: 0; }
 
-.trace-ticks { height: 1.2rem; }
+.trace-lane { margin-right: 0.4rem; overflow: visible; }
+
+.span-track { height: auto; align-self: stretch; min-height: 1.6rem; margin-right: 0.4rem; overflow: visible; }
+
+.trace-ticks { height: 1.2rem; margin-right: 0.4rem; }
 
 .span-bar {
-  position: absolute; top: 0; bottom: 0; min-width: 0.4rem; box-sizing: border-box;
-  background: var(--accent); border: 1px solid var(--link);
+  position: absolute; top: 50%; transform: translateY(-50%);
+  height: 0.9rem; min-width: 0.4rem; border-radius: 2px; box-sizing: border-box;
+  background: var(--tone, var(--muted));
+}
+
+/* A parent bar reads as a bracket: soft fill with a strong outline over its children. */
+.span-bar-group {
+  background: var(--tone-soft, var(--surface));
+  border: 2px solid var(--tone, var(--muted)); box-sizing: border-box;
 }
 
 .trace-tick {
@@ -139,27 +200,27 @@ button.span-head:hover { background: var(--hover); }
   border-left: 1px solid var(--border); color: var(--muted);
   font-size: 0.75rem; line-height: 1; white-space: nowrap;
 }
-/* The last label hangs to the left of its tick so it never pushes past the lane's right edge. */
-.trace-tick:last-child {
-  padding-left: 0; padding-right: 0.2rem; border-left: 0;
-  border-right: 1px solid var(--border); transform: translateX(-100%);
-}
-/* A faint baseline so each one-month bar reads against the year ticks. */
-.span-track::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 50%;
-  border-top: 1px solid var(--border);
-}
 @media (max-width: 720px) {
   /* Narrow lanes cannot fit six year labels: keep the tick lines, label every other one. */
   .trace-tick:nth-child(even) { font-size: 0; padding: 0; }
+  /* The last label hangs to the left of its tick so it never pushes past a narrow lane's right edge. */
+  .trace-tick:last-child {
+    padding-left: 0; padding-right: 0.2rem; border-left: 0;
+    border-right: 1px solid var(--border); transform: translateX(-100%);
+  }
 }
 
 .trace-list { list-style: none; margin: 0; padding: 0; }
 
-.trace-list > li { margin: 0 0 0.5rem; }
+.trace-list > li { margin: 0; border-bottom: 1px solid var(--border); }
+
+/* Tree guides: a thin rule marks each nesting level in the label column. */
+.span-d1 .span-meta { padding-left: 0.9rem; border-left: 1px solid var(--border); }
+
+.span-d2 .span-meta { margin-left: 0.6rem; padding-left: 0.9rem; border-left: 1px solid var(--border); }
 
 .span-details {
-  margin: 0; padding: 0.4rem 0.5rem 0.4rem 1.2rem; border: 1px solid var(--border);
+  list-style: none; margin: 0; padding: 0.4rem 0.5rem 0.4rem 1.2rem; border: 1px solid var(--border);
   border-top: 0; color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere;
 }
 
@@ -167,7 +228,8 @@ button.span-head:hover { background: var(--hover); }
 
 .trace-undated { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.85rem; }
 
-/* ---- pods: a terminal-style listing of namespaces (categories) and pods (skills) ---- */
+/* ---- pods: a Kubernetes-style dashboard. Namespaces are cards with a coloured top
+        edge; pods are tiles in a grid inside their namespace. ---- */
 
 .cluster { display: grid; gap: 0.75rem; }
 
@@ -176,36 +238,69 @@ button.span-head:hover { background: var(--hover); }
   font-size: 0.85rem; overflow-wrap: anywhere;
 }
 
-.ns {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem;
-  margin: 0; padding: 0.5rem 0.6rem; border: 1px solid var(--border); background: var(--surface);
-  color: var(--text); overflow-wrap: anywhere;
+.cluster-stats { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.stat {
+  display: grid; gap: 0.1rem; min-width: 6.5rem; box-sizing: border-box;
+  margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); color: var(--text);
 }
 
-.ns-title { margin: 0; font-size: 0.95rem; }
+.stat-value { font-size: 1.4rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+
+.stat-label { color: var(--muted); font-size: 0.8rem; }
+
+.ns {
+  display: grid; gap: 0.6rem; margin: 0; padding: 0.6rem 0.7rem 0.7rem;
+  border: 1px solid var(--border); border-top: 4px solid var(--tone, var(--border));
+  border-radius: 6px; background: var(--surface); color: var(--text); overflow-wrap: anywhere;
+}
+
+.ns-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem;
+}
+
+.ns-icon {
+  flex: none; width: 1rem; height: 1.1rem; background: var(--tone, var(--muted));
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+.ns-title { margin: 0; font-size: 0.95rem; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 
 .ns-slug {
   color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.8rem;
+  font-size: 0.8rem; overflow-wrap: anywhere;
 }
 
-.ns .pods { flex: 1 1 100%; }
+.ns-count {
+  margin-left: auto; padding: 0 0.45rem; border: 1px solid var(--border); border-radius: 999px;
+  color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums;
+}
 
-.pods { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; margin: 0.25rem 0 0; padding: 0; }
+.pods {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.4rem; list-style: none; margin: 0; padding: 0;
+}
 
 .pod {
-  display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%;
-  padding: 0.2rem 0.6rem; border: 1px solid var(--border); border-radius: 999px;
-  background: var(--bg); color: var(--text); font-size: 0.85rem; overflow-wrap: anywhere;
+  display: grid; grid-template-columns: auto 1fr; align-items: start; column-gap: 0.4rem;
+  min-width: 0; margin: 0; padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border); border-left: 3px solid var(--tone, var(--border));
+  border-radius: 4px; background: var(--tone-soft, var(--surface)); color: var(--text);
+  font-size: 0.85rem; overflow-wrap: anywhere;
 }
 
 .pod-dot {
-  flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent);
+  grid-row: span 2; width: 0.5rem; height: 0.5rem; margin-top: 0.3rem;
+  border-radius: 50%; background: var(--tone, var(--muted));
 }
 
-.pod-name { min-width: 0; }
+.pod-name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 
-.cluster-count { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.pod-slug {
+  min-width: 0; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem; overflow-wrap: anywhere;
+}
 
 /* ---- loop: a simplified cycle with its quoted steps ---- */
 
@@ -256,7 +351,16 @@ button.span-head:hover { background: var(--hover); }
 
   .frame { padding: 0.15rem 0.25rem; }
 
-  .ns { padding: 0.4rem 0.45rem; }
+  .trace-axis,
+  .span-head { column-gap: 0.4rem; }
+
+  .span-d1 .span-meta { padding-left: 0.6rem; }
+
+  .span-d2 .span-meta { margin-left: 0.35rem; padding-left: 0.6rem; }
+
+  .ns { padding: 0.4rem 0.45rem 0.5rem; }
+
+  .pods { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
 
   .loop-steps { padding-left: 1.6rem; }
 }

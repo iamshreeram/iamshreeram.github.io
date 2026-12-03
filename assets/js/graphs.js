@@ -82,9 +82,12 @@ function isFrameNode(node) {
     && Number.isInteger(node.span) && node.span >= 1;
 }
 
-function isSpan(span) {
-  return span !== null && typeof span === 'object'
-    && typeof span.short === 'string' && isFiniteNumber(span.start) && isFiniteNumber(span.width);
+function toneClass(tone) {
+  return Number.isInteger(tone) && tone >= 1 && tone <= 8 ? `tone-${tone}` : null;
+}
+
+function plural(count, one, many) {
+  return `${count} ${count === 1 ? one : many}`;
 }
 
 function isTick(tick) {
@@ -123,7 +126,7 @@ export function renderFlame(doc, model) {
   root.setAttribute('role', 'list');
   root.setAttribute('aria-label', 'Flame graph of skills and projects');
   for (const node of nodes) {
-    const frame = make(doc, 'div', `frame frame-d${node.depth}`);
+    const frame = make(doc, 'div', ['frame', `frame-d${node.depth}`, toneClass(node.tone)].filter(Boolean).join(' '));
     frame.setAttribute('role', 'listitem');
     frame.setAttribute('title', node.label);
     frame.style.gridRow = `${node.row + 1} / span ${node.span}`;
@@ -136,38 +139,72 @@ export function renderFlame(doc, model) {
   return root;
 }
 
-function traceSpanItem(doc, span, index) {
-  const details = listOf(span.details).filter((d) => typeof d === 'string');
-  const item = make(doc, 'li', 'span');
-  let head;
-  if (details.length > 0) {
-    head = make(doc, 'button', 'span-head');
+function isSummary(summary) {
+  return summary !== null && typeof summary === 'object'
+    && Number.isInteger(summary.count) && summary.count >= 0
+    && typeof summary.startMonth === 'string' && typeof summary.endMonth === 'string';
+}
+
+function isTraceRow(row) {
+  if (row === null || typeof row !== 'object') return false;
+  if (typeof row.title !== 'string' || typeof row.short !== 'string') return false;
+  if (!isFiniteNumber(row.start) || !isFiniteNumber(row.width)) return false;
+  if (!Number.isInteger(row.depth) || row.depth < 0) return false;
+  if (row.kind === 'span') return Number.isInteger(row.index) && row.index >= 0;
+  if (row.kind === 'root' || row.kind === 'year') return Number.isInteger(row.count) && row.count >= 0;
+  return false;
+}
+
+// Gridlines: one 1px stripe per axis tick, repeated on every track so the
+// lines run down the whole waterfall.
+function paintGridlines(track, ticks) {
+  track.style.backgroundRepeat = 'no-repeat';
+  track.style.backgroundSize = ticks.map(() => '1px 100%').join(', ');
+  track.style.backgroundPosition = ticks.map((t) => `${t.at * 100}% 0`).join(', ');
+  track.style.backgroundImage = ticks.map(() => 'linear-gradient(var(--border), var(--border))').join(', ');
+}
+
+function traceRowItem(doc, row, ticks) {
+  const isSpanRow = row.kind === 'span';
+  const details = isSpanRow ? listOf(row.details).filter((d) => typeof d === 'string') : [];
+  const expandable = details.length > 0;
+  const item = make(doc, 'li', ['span', `span-${row.kind}`, `span-d${row.depth}`, toneClass(row.tone)].filter(Boolean).join(' '));
+
+  const head = make(doc, expandable ? 'button' : 'div', 'span-head');
+  head.setAttribute('title', row.title);
+  if (expandable) {
     head.setAttribute('type', 'button');
     head.setAttribute('aria-expanded', 'false');
-    head.setAttribute('aria-controls', 'trace-d' + index);
-  } else {
-    head = make(doc, 'div', 'span-head');
+    head.setAttribute('aria-controls', 'trace-d' + row.index);
   }
 
   const meta = make(doc, 'span', 'span-meta');
-  meta.appendChild(make(doc, 'span', 'span-title', span.short));
-  meta.appendChild(make(doc, 'span', 'span-date', typeof span.date === 'string' ? span.date : ''));
-  if (span.private === true) meta.appendChild(make(doc, 'span', 'span-private', 'private'));
+  const swatch = make(doc, 'span', 'span-swatch');
+  swatch.setAttribute('aria-hidden', 'true');
+  meta.appendChild(swatch);
+  meta.appendChild(make(doc, 'span', 'span-title', row.short));
+  if (isSpanRow) {
+    meta.appendChild(make(doc, 'span', 'span-date', typeof row.date === 'string' ? row.date : ''));
+    if (row.private === true) meta.appendChild(make(doc, 'span', 'span-private', 'private'));
+  } else {
+    meta.appendChild(make(doc, 'span', 'span-count', plural(row.count, 'project', 'projects')));
+  }
 
   const track = make(doc, 'span', 'span-track trace-lane');
   track.setAttribute('aria-hidden', 'true');
-  const bar = make(doc, 'span', 'span-bar');
-  bar.style.left = `${span.start * 100}%`;
-  bar.style.width = `${span.width * 100}%`;
+  const bar = make(doc, 'span', isSpanRow ? 'span-bar' : 'span-bar span-bar-group');
+  bar.style.left = `${row.start * 100}%`;
+  bar.style.width = `${row.width * 100}%`;
   track.appendChild(bar);
+  if (ticks.length > 0) paintGridlines(track, ticks);
 
   head.appendChild(meta);
   head.appendChild(track);
   item.appendChild(head);
 
-  if (details.length > 0) {
+  if (expandable) {
     const list = make(doc, 'ul', 'span-details');
-    list.setAttribute('id', 'trace-d' + index);
+    list.setAttribute('id', 'trace-d' + row.index);
     list.hidden = true;
     for (const detail of details) list.appendChild(make(doc, 'li', null, detail));
     item.appendChild(list);
@@ -181,22 +218,27 @@ function traceSpanItem(doc, span, index) {
 }
 
 /**
- * Project trace: a month axis, one bar per dated project, and a line naming
- * the undated projects. Bars have no durations: each is one month wide.
+ * Project trace: a summary line, a month axis, one row per model row (year
+ * and project bars), and a line naming the undated projects. Project bars are
+ * one month wide; year and Projects bars cover their dated projects.
  * @param {Document} doc
- * @param {{axis?: unknown, spans?: unknown, undated?: unknown}} model
+ * @param {{axis?: unknown, rows?: unknown, summary?: unknown, undated?: unknown}} model
  * @returns {HTMLElement}
  */
 export function renderTrace(doc, model) {
-  const rawSpans = listOf(field(model, 'spans'));
+  const rows = listOf(field(model, 'rows')).filter(isTraceRow);
   const undated = listOf(field(model, 'undated')).filter((t) => typeof t === 'string');
-  const axis = field(model, 'axis');
-  const ticks = listOf(field(axis, 'ticks')).filter(isTick);
-  const hasSpans = rawSpans.some(isSpan);
-  if (!hasSpans && undated.length === 0) return emptyState(doc);
+  if (rows.length === 0 && undated.length === 0) return emptyState(doc);
 
   const root = make(doc, 'div', 'graph trace');
-  if (hasSpans) {
+  if (rows.length > 0) {
+    const summary = field(model, 'summary');
+    if (isSummary(summary)) {
+      const text = `${plural(summary.count, 'project', 'projects')} · ${summary.startMonth} to ${summary.endMonth} · colour = year`;
+      root.appendChild(make(doc, 'p', 'trace-summary', text));
+    }
+
+    const ticks = listOf(field(field(model, 'axis'), 'ticks')).filter(isTick);
     const axisEl = make(doc, 'div', 'trace-axis');
     axisEl.setAttribute('aria-hidden', 'true');
     axisEl.appendChild(make(doc, 'span', 'trace-spacer'));
@@ -210,9 +252,7 @@ export function renderTrace(doc, model) {
     root.appendChild(axisEl);
 
     const list = make(doc, 'ol', 'trace-list');
-    rawSpans.forEach((span, index) => {
-      if (isSpan(span)) list.appendChild(traceSpanItem(doc, span, index));
-    });
+    for (const row of rows) list.appendChild(traceRowItem(doc, row, ticks));
     root.appendChild(list);
   }
   if (undated.length > 0) {
@@ -221,9 +261,17 @@ export function renderTrace(doc, model) {
   return root;
 }
 
+function statTile(doc, value, oneLabel, manyLabel) {
+  const tile = make(doc, 'div', 'stat');
+  tile.appendChild(make(doc, 'span', 'stat-value', String(value)));
+  tile.appendChild(make(doc, 'span', 'stat-label', value === 1 ? oneLabel : manyLabel));
+  return tile;
+}
+
 /**
  * Kubernetes-style skill map: one namespace per category, one pod per skill.
- * It makes no health or status claims.
+ * Counts come only from the namespaces and pods drawn here. It makes no
+ * health or status claims.
  * @param {Document} doc
  * @param {{namespaces?: unknown}} model
  * @returns {HTMLElement}
@@ -231,37 +279,46 @@ export function renderTrace(doc, model) {
 export function renderCluster(doc, model) {
   const namespaces = listOf(field(model, 'namespaces')).filter(isNamespace);
   if (namespaces.length === 0) return emptyState(doc);
+  const groups = namespaces.map((ns) => ({ ns, pods: ns.pods.filter(isPod) }));
+  const podTotal = groups.reduce((sum, group) => sum + group.pods.length, 0);
 
   const root = make(doc, 'div', 'graph cluster');
   const command = make(doc, 'p', 'cluster-cmd', '$ kubectl get pods -A');
   command.setAttribute('aria-hidden', 'true');
   root.appendChild(command);
 
-  let podCount = 0;
-  for (const ns of namespaces) {
-    const section = make(doc, 'section', 'ns');
+  const stats = make(doc, 'div', 'cluster-stats');
+  stats.appendChild(statTile(doc, namespaces.length, 'namespace', 'namespaces'));
+  stats.appendChild(statTile(doc, podTotal, 'pod', 'pods'));
+  root.appendChild(stats);
+
+  for (const { ns, pods } of groups) {
+    const section = make(doc, 'section', ['ns', toneClass(ns.tone)].filter(Boolean).join(' '));
     section.setAttribute('aria-label', 'namespace ' + ns.name);
-    section.appendChild(make(doc, 'h4', 'ns-title', ns.name));
-    section.appendChild(make(doc, 'span', 'ns-slug', 'ns/' + ns.slug));
-    const pods = make(doc, 'ul', 'pods');
-    for (const pod of ns.pods.filter(isPod)) {
+
+    const head = make(doc, 'div', 'ns-head');
+    const icon = make(doc, 'span', 'ns-icon');
+    icon.setAttribute('aria-hidden', 'true');
+    head.appendChild(icon);
+    head.appendChild(make(doc, 'h4', 'ns-title', ns.name));
+    head.appendChild(make(doc, 'span', 'ns-slug', 'ns/' + ns.slug));
+    head.appendChild(make(doc, 'span', 'ns-count', plural(pods.length, 'pod', 'pods')));
+    section.appendChild(head);
+
+    const list = make(doc, 'ul', 'pods');
+    for (const pod of pods) {
       const item = make(doc, 'li', 'pod');
       item.setAttribute('title', 'pod/' + pod.slug);
       const dot = make(doc, 'span', 'pod-dot');
       dot.setAttribute('aria-hidden', 'true');
       item.appendChild(dot);
       item.appendChild(make(doc, 'span', 'pod-name', pod.name));
-      pods.appendChild(item);
-      podCount += 1;
+      item.appendChild(make(doc, 'span', 'pod-slug', 'pod/' + pod.slug));
+      list.appendChild(item);
     }
-    section.appendChild(pods);
+    section.appendChild(list);
     root.appendChild(section);
   }
-
-  const categories = namespaces.length;
-  const skillWord = podCount === 1 ? 'skill' : 'skills';
-  const categoryWord = categories === 1 ? 'category' : 'categories';
-  root.appendChild(make(doc, 'p', 'cluster-count', `${podCount} ${skillWord} in ${categories} ${categoryWord}`));
   return root;
 }
 

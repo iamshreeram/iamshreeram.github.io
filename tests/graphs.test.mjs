@@ -10,7 +10,7 @@ import {
   FLAME_NOTE, TRACE_NOTE, LOOP_NOTE, buildFlame, buildTrace, buildCluster, buildLoop,
 } from '../assets/js/graphs-model.js';
 import { FakeDocument, byClass, byTag, findAll, hasClass, kids, classes } from './helpers/fakedom.mjs';
-import { ACCENTS, resolved, rgb, ratioRgb, blockAfter, base, fx, over } from './helpers/color.mjs';
+import { ACCENTS, resolved, rgb, ratioRgb, blockAfter, base, fx, over, hexTokens } from './helpers/color.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
@@ -40,6 +40,7 @@ test('GR-1 renderFlame: one frame per node with grid placement, labels, counts, 
     const f = frames[i];
     assert.equal(f.tagName, 'div', n.id);
     cls(f, 'frame'); cls(f, 'frame-d' + n.depth);
+    if (n.tone >= 1) cls(f, 'tone-' + n.tone); else assert.equal(classes(f).some((c) => c.startsWith('tone-')), false, n.id + ' neutral frames have no tone class');
     assert.equal(f.getAttribute('role'), 'listitem');
     assert.equal(f.style.gridRow, `${n.row + 1} / span ${n.span}`, n.id);
     assert.equal(f.style.gridColumn, String(n.depth + 1), n.id);
@@ -82,13 +83,19 @@ test('GR-2 every renderer returns the same empty state for an empty model, and n
   }
 });
 
-test('GR-3 renderTrace: axis first, then the list, and no undated line when every project is dated', () => {
+const TRACE_DATED = PJ.filter((p) => p.date);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+test('GR-3 renderTrace: summary, axis, a row per model row with swatch/meta/track/bar, gridlines on the track', () => {
   const doc = new FakeDocument();
-  const model = buildTrace({ projects: PJ.filter((p) => p.date) });
+  const model = buildTrace({ projects: TRACE_DATED });
   assert.deepEqual(model.undated, []);
   const el = renderTrace(doc, model);
   cls(el, 'graph'); cls(el, 'trace');
-  const [axis, list, undated] = kidsOf(el);
+  const [summary, axis, list, undated] = kidsOf(el);
+  assert.equal(undated, undefined, 'no undated line');
+  assert.equal(summary.tagName, 'p'); cls(summary, 'trace-summary');
+  assert.equal(summary.textContent, '3 projects · 2025-01 to 2026-10 · colour = year');
   cls(axis, 'trace-axis');
   assert.equal(axis.getAttribute('aria-hidden'), 'true');
   const [spacer, ticks] = kidsOf(axis);
@@ -98,57 +105,79 @@ test('GR-3 renderTrace: axis first, then the list, and no undated line when ever
   model.axis.ticks.forEach((t, i) => { cls(tickEls[i], 'trace-tick'); assert.equal(tickEls[i].style.left, `${t.at * 100}%`); assert.equal(tickEls[i].textContent, t.label); });
   assert.equal(list.tagName, 'ol'); cls(list, 'trace-list');
   const rows = kidsOf(list);
-  assert.equal(rows.length, model.spans.length);
-  assert.equal(undated, undefined, 'no undated line');
+  assert.equal(rows.length, model.rows.length);
+  assert.equal(rows.length, 6);
+  const nTicks = model.axis.ticks.length;
+  model.rows.forEach((row, i) => {
+    const li = rows[i];
+    assert.equal(li.tagName, 'li');
+    cls(li, 'span'); cls(li, 'span-' + row.kind); cls(li, 'span-d' + row.depth);
+    if (row.tone >= 1) cls(li, 'tone-' + row.tone); else assert.equal(classes(li).some((c) => c.startsWith('tone-')), false, row.id);
+    const [head, details] = kidsOf(li);
+    cls(head, 'span-head');
+    assert.equal(head.getAttribute('title'), row.title);
+    const [meta, track] = kidsOf(head);
+    assert.equal(kidsOf(head).length, 2, 'head has exactly two children: meta and track');
+    cls(meta, 'span-meta'); cls(track, 'span-track'); cls(track, 'trace-lane');
+    assert.equal(track.getAttribute('aria-hidden'), 'true');
+    const trackKids = kidsOf(track);
+    assert.equal(trackKids.length, 1, 'the track holds exactly one bar');
+    const bar = trackKids[0];
+    cls(bar, 'span-bar');
+    if (row.kind === 'span') assert.equal(hasClass(bar, 'span-bar-group'), false); else cls(bar, 'span-bar-group');
+    assert.equal(bar.style.left, `${row.start * 100}%`);
+    assert.equal(bar.style.width, `${row.width * 100}%`);
+    assert.equal(track.style.backgroundRepeat, 'no-repeat');
+    assert.equal(track.style.backgroundSize, Array(nTicks).fill('1px 100%').join(', '));
+    assert.equal(track.style.backgroundPosition, model.axis.ticks.map((t) => `${t.at * 100}% 0`).join(', '));
+    assert.equal(track.style.backgroundImage, Array(nTicks).fill('linear-gradient(var(--border), var(--border))').join(', '));
+    const m = kidsOf(meta);
+    cls(m[0], 'span-swatch'); assert.equal(m[0].getAttribute('aria-hidden'), 'true'); assert.equal(m[0].textContent, '');
+    cls(m[1], 'span-title'); assert.equal(m[1].textContent, row.short);
+    if (row.kind === 'span') {
+      cls(m[2], 'span-date'); assert.equal(m[2].textContent, row.date);
+      if (row.private) { cls(m[3], 'span-private'); assert.equal(m[3].textContent, 'private'); assert.equal(m.length, 4); } else assert.equal(m.length, 3);
+      assert.equal(head.tagName, row.details.length ? 'button' : 'div');
+    } else {
+      cls(m[2], 'span-count'); assert.equal(m[2].textContent, plural(row.count, 'project', 'projects')); assert.equal(m.length, 3);
+      assert.equal(head.tagName, 'div'); assert.equal(details, undefined);
+    }
+  });
+  assert.equal(rows[0].getAttribute('class').includes('tone-'), false, 'the root row is neutral');
+  assert.equal(kidsOf(rows[0])[0].getAttribute('title'), 'Projects');
 });
 
-test('GR-3b renderTrace with an undated project and a details-bearing project', () => {
+test('GR-3b renderTrace: details disclosure markup, private badge, undated line, ids from the span index', () => {
   const doc = new FakeDocument();
   const model = buildTrace({ projects: PJ });
   assert.deepEqual(model.undated, ['D']);
   const el = renderTrace(doc, model);
   const parts = kidsOf(el);
-  assert.equal(parts.length, 3, 'axis, list, undated line');
-  const undated = parts[2];
+  assert.equal(parts.length, 4, 'summary, axis, list, undated line');
+  const undated = parts[3];
   assert.equal(undated.tagName, 'p'); cls(undated, 'trace-undated');
   assert.equal(undated.textContent, 'Not shown, no date: D');
-  const rows = kidsOf(parts[1]);
-  assert.equal(rows.length, 3);
-  model.spans.forEach((s, i) => {
-    const li = rows[i];
-    assert.equal(li.tagName, 'li'); cls(li, 'span');
+  const rows = kidsOf(parts[2]);
+  const spanRows = model.rows.map((r, i) => [r, rows[i]]).filter(([r]) => r.kind === 'span');
+  assert.equal(spanRows.length, 3);
+  for (const [row, li] of spanRows) {
     const [head, details] = kidsOf(li);
-    const [meta, track] = kidsOf(head);
-    assert.equal(kidsOf(head).length, 2, 'head has exactly two children: meta and track');
-    cls(meta, 'span-meta'); cls(track, 'span-track'); cls(track, 'trace-lane');
-    assert.equal(track.getAttribute('aria-hidden'), 'true');
-    const bar = kidsOf(track)[0];
-    cls(bar, 'span-bar');
-    assert.equal(bar.style.left, `${s.start * 100}%`);
-    assert.equal(bar.style.width, `${s.width * 100}%`);
-    const metaKids = kidsOf(meta);
-    cls(metaKids[0], 'span-title'); assert.equal(metaKids[0].textContent, s.short);
-    cls(metaKids[1], 'span-date'); assert.equal(metaKids[1].textContent, s.date);
-    if (s.private) { cls(metaKids[2], 'span-private'); assert.equal(metaKids[2].textContent, 'private'); }
-    else assert.equal(metaKids.length, 2);
-    if (s.details.length) {
+    if (row.details.length) {
       assert.equal(head.tagName, 'button');
       assert.equal(head.getAttribute('type'), 'button');
       assert.equal(head.getAttribute('aria-expanded'), 'false');
-      cls(head, 'span-head');
       assert.equal(details.tagName, 'ul'); cls(details, 'span-details');
-      assert.equal(details.id, 'trace-d' + i);
+      assert.equal(details.id, 'trace-d' + row.index);
       assert.equal(head.getAttribute('aria-controls'), details.id);
       assert.equal(details.hidden, true);
-      assert.deepEqual(kidsOf(details).map((d) => d.textContent), s.details);
+      assert.deepEqual(kidsOf(details).map((d) => d.textContent), row.details);
     } else {
-      assert.equal(head.tagName, 'div');
-      cls(head, 'span-head');
       assert.equal(head.hasAttribute('aria-expanded'), false);
       assert.equal(head.hasAttribute('aria-controls'), false);
       assert.equal(details, undefined);
     }
-  });
+  }
+  assert.equal(spanRows.find(([r]) => r.private)[1].textContent.includes('private'), true);
 });
 
 test('GR-4 renderTrace: the disclosure button toggles hidden and aria-expanded', () => {
@@ -166,17 +195,23 @@ test('GR-4 renderTrace: the disclosure button toggles hidden and aria-expanded',
   assert.equal(button.getAttribute('aria-expanded'), 'false');
 });
 
-test('GR-5 renderTrace: only undated projects, and a model with spans but no undated', () => {
+test('GR-5 renderTrace: only undated projects, dated only, and a hand-made model without ticks', () => {
   const doc = new FakeDocument();
   const only = renderTrace(doc, buildTrace({ projects: [{ title: 'x' }, { title: 'y' }] }));
   cls(only, 'trace');
   assert.deepEqual(kidsOf(only).map((k) => k.getAttribute('class')), ['trace-undated']);
   assert.equal(kidsOf(only)[0].textContent, 'Not shown, no date: x, y');
   const dated = renderTrace(doc, buildTrace({ projects: [{ title: 'z', date: '2020-01' }] }));
-  assert.equal(kidsOf(dated).length, 2, 'axis and list only');
+  assert.equal(kidsOf(dated).length, 3, 'summary, axis and list only');
+  assert.equal(kidsOf(dated)[0].textContent, '1 project · 2020-01 to 2020-01 · colour = year');
+  const handmade = { axis: { startMonth: '2020-01', endMonth: '2020-01', months: 1, ticks: [] }, spans: [], undated: [], summary: { count: 1, startMonth: '2020-01', endMonth: '2020-01', years: 1 }, rows: [{ id: 'r', kind: 'root', depth: 0, title: 'Projects', short: 'Projects', count: 1, start: 0, width: 1, tone: 0 }] };
+  let el;
+  assert.doesNotThrow(() => { el = renderTrace(doc, handmade); });
+  const track = byClass(el, 'span-track')[0];
+  assert.equal(track.style.backgroundImage, undefined, 'no ticks: no inline gridline background');
 });
 
-test('GR-6 renderCluster: command line, namespaces, pods, count with singular/plural', () => {
+test('GR-6 renderCluster: command line, stat tiles, namespace cards, pod cards; counts come from what is rendered', () => {
   const doc = new FakeDocument();
   const model = buildCluster({ skills: SK });
   const el = renderCluster(doc, model);
@@ -186,35 +221,65 @@ test('GR-6 renderCluster: command line, namespaces, pods, count with singular/pl
   assert.equal(cmd.tagName, 'p'); cls(cmd, 'cluster-cmd');
   assert.equal(cmd.getAttribute('aria-hidden'), 'true');
   assert.equal(cmd.textContent, '$ kubectl get pods -A');
-  const sections = parts.slice(1, -1);
+  const stats = parts[1];
+  assert.equal(stats.tagName, 'div'); cls(stats, 'cluster-stats');
+  const tiles = kidsOf(stats);
+  assert.equal(tiles.length, 2);
+  tiles.forEach((t) => { cls(t, 'stat'); assert.equal(kidsOf(t).length, 2); cls(kidsOf(t)[0], 'stat-value'); cls(kidsOf(t)[1], 'stat-label'); });
+  assert.deepEqual(tiles.map((t) => [kidsOf(t)[0].textContent, kidsOf(t)[1].textContent]), [['2', 'namespaces'], ['3', 'pods']]);
+  const sections = parts.slice(2);
   assert.equal(sections.length, model.namespaces.length);
   model.namespaces.forEach((ns, i) => {
     const sec = sections[i];
-    assert.equal(sec.tagName, 'section'); cls(sec, 'ns');
+    assert.equal(sec.tagName, 'section'); cls(sec, 'ns'); cls(sec, 'tone-' + ns.tone);
     assert.equal(sec.getAttribute('aria-label'), 'namespace ' + ns.name);
-    const [title, slugEl, pods] = kidsOf(sec);
+    const [head, pods] = kidsOf(sec);
+    assert.equal(kidsOf(sec).length, 2);
+    cls(head, 'ns-head');
+    const [icon, title, slugEl, count] = kidsOf(head);
+    cls(icon, 'ns-icon'); assert.equal(icon.getAttribute('aria-hidden'), 'true');
     assert.equal(title.tagName, 'h4'); cls(title, 'ns-title'); assert.equal(title.textContent, ns.name);
     cls(slugEl, 'ns-slug'); assert.equal(slugEl.textContent, 'ns/' + ns.slug);
+    cls(count, 'ns-count'); assert.equal(count.textContent, plural(ns.pods.length, 'pod', 'pods'));
     assert.equal(pods.tagName, 'ul'); cls(pods, 'pods');
     const lis = kidsOf(pods);
     assert.equal(lis.length, ns.pods.length);
     ns.pods.forEach((p, j) => {
       assert.equal(lis[j].tagName, 'li'); cls(lis[j], 'pod');
       assert.equal(lis[j].getAttribute('title'), 'pod/' + p.slug);
-      const [dot, name] = kidsOf(lis[j]);
+      const [dot, name, slug] = kidsOf(lis[j]);
+      assert.equal(kidsOf(lis[j]).length, 3);
       cls(dot, 'pod-dot'); assert.equal(dot.getAttribute('aria-hidden'), 'true');
       cls(name, 'pod-name'); assert.equal(name.textContent, p.name);
-      assert.equal(kidsOf(lis[j]).length, 2);
+      cls(slug, 'pod-slug'); assert.equal(slug.textContent, 'pod/' + p.slug);
     });
   });
-  const count = parts.at(-1);
-  assert.equal(count.tagName, 'p'); cls(count, 'cluster-count');
-  assert.equal(count.textContent, '3 skills in 2 categories');
   const one = renderCluster(doc, buildCluster({ skills: [{ name: 'Solo', items: ['x'] }] }));
-  assert.equal(kidsOf(one).at(-1).textContent, '1 skill in 1 category');
+  assert.deepEqual(kidsOf(kidsOf(one)[1]).map((t) => kidsOf(t).map((k) => k.textContent)), [['1', 'namespace'], ['1', 'pod']]);
+  assert.equal(byClass(one, 'ns-count')[0].textContent, '1 pod');
   const emptyNs = renderCluster(doc, buildCluster({ skills: [{ name: 'Nothing', items: [] }] }));
-  assert.equal(kidsOf(kidsOf(emptyNs)[1])[2].children.length, 0, 'an empty namespace has an empty pod list');
-  assert.equal(kidsOf(emptyNs).at(-1).textContent, '0 skills in 1 category');
+  assert.equal(byClass(emptyNs, 'pods')[0].children.length, 0, 'an empty namespace has an empty pod list');
+  assert.equal(byClass(emptyNs, 'ns-count')[0].textContent, '0 pods');
+  assert.deepEqual(kidsOf(kidsOf(emptyNs)[1]).map((t) => kidsOf(t).map((k) => k.textContent)), [['1', 'namespace'], ['0', 'pods']]);
+});
+
+test('GR-6b renderCluster never trusts model.podCount: invalid namespaces and pods are skipped and every count matches what is drawn', () => {
+  const doc = new FakeDocument();
+  const model = {
+    podCount: 99,
+    namespaces: [
+      { id: 'n0', name: 'Good', slug: 'good', tone: 1, pods: [{ id: 'p0-0', name: 'a', slug: 'a', tone: 1 }, null, { bad: true }, { id: 'p0-3', name: 'b', slug: 'b', tone: 1 }] },
+      { bad: 'ns' }, null, { name: 'NoPods', slug: 'nopods' },
+      { id: 'n4', name: 'Second', slug: 'second', tone: 2, pods: [{ id: 'p4-0', name: 'c', slug: 'c', tone: 2 }] },
+    ],
+  };
+  const el = renderCluster(doc, model);
+  const sections = byClass(el, 'ns');
+  assert.equal(sections.length, 2);
+  assert.deepEqual(byClass(el, 'ns-count').map((c) => c.textContent), ['2 pods', '1 pod']);
+  assert.equal(byClass(el, 'pod').length, 3);
+  const tiles = byClass(el, 'stat').map((t) => kidsOf(t).map((k) => k.textContent));
+  assert.deepEqual(tiles, [['2', 'namespaces'], ['3', 'pods']]);
 });
 
 test('GR-7 renderLoop: accessible SVG, four nodes, arrows, one decorative dot, captions list', () => {
@@ -366,7 +431,8 @@ test('GC-4 on success Flame and Trace replace the loading line with their graphs
   const flame = parts(r.panels.flame)[2]; cls(flame, 'flame');
   assert.equal(kidsOf(flame).filter((f) => hasClass(f, 'frame') && f.getAttribute('role') === 'listitem').length, buildFlame({ skills: SK, projects: PJ }).nodes.length);
   const trace = parts(r.panels.trace)[2]; cls(trace, 'trace');
-  assert.equal(byClass(trace, 'span').length, 3, 'three dated projects');
+  assert.equal(byClass(trace, 'span-span').length, 3, 'three dated projects');
+  assert.equal(byClass(trace, 'span').length, 6, 'root + two years + three projects');
   assert.equal(byClass(trace, 'trace-undated')[0].textContent, 'Not shown, no date: D');
 });
 
@@ -533,7 +599,12 @@ test('GS-4 graphs.css: tokens only, panel display scoped to :not([hidden]), moti
   assert.ok(rs.length > 20, 'a real stylesheet');
   const declared = new Set([...clean.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
   const allowed = new Set(['--bg', '--surface', '--hover', '--text', '--muted', '--link', '--border', '--accent', '--accent-soft', ...declared]);
-  for (const { body } of rs) {
+  const PALETTE_SELECTORS = [':root', 'html[data-theme="dark"]', 'html:not([data-theme="light"])'];
+  for (const { sel, body } of rs) {
+    if (/^\s*(--g[1-8]s?\s*:\s*#[0-9a-fA-F]{6}\s*;\s*)+$/.test(body)) {
+      assert.ok(PALETTE_SELECTORS.includes(sel), 'hex literals are allowed only in the three palette declarations, found in: ' + sel);
+      continue;
+    }
     assert.doesNotMatch(body, /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|color-mix\(|(?<![\w-])(white|black|red|green|blue|yellow|orange|purple|gray|grey|pink|silver|navy|teal)(?![\w-])/, 'no colour literals: ' + body.trim().slice(0, 80));
     for (const m of body.matchAll(/var\(\s*(--[\w-]+)/g)) assert.ok(allowed.has(m[1]), 'unknown token ' + m[1]);
   }
@@ -561,34 +632,57 @@ test('GS-4 graphs.css: tokens only, panel display scoped to :not([hidden]), moti
 
 test('GS-5 graphs.css: text-bearing selectors never paint with the accent', () => {
   const rs = rules(read('style/graphs.css'));
-  const textBearing = /\.(frame|frame-label|span-head|span-meta|span-title|span-date|span-private|ns|ns-title|ns-slug|pod|pod-name|loop-steps|graph-note|graph-error|graph-loading|graph-empty-text|cluster-count|trace-undated|explore-tabs)(?![\w-])/;
+  const textBearing = /\.(frame|frame-label|span-head|span-meta|span-title|span-date|span-private|ns|ns-title|ns-slug|pod|pod-name|loop-steps|graph-note|graph-error|graph-loading|graph-empty-text|frame-d\d|trace-undated|explore-tabs|stat|stat-value|stat-label|ns-count|pod-slug|trace-summary|span-count)(?![\w-])/;
   for (const { sel, body } of rs) {
     if (!textBearing.test(sel)) continue;
-    assert.doesNotMatch(body, /background[^;]*var\(\s*--(accent|accent-soft|link)\b/, `text-bearing rule uses an accent background: ${sel}`);
+    assert.doesNotMatch(body, /background[^;]*var\(\s*--(accent|accent-soft|link|tone(?!-soft)|g[1-8](?!s))\b/, `text-bearing rule uses an accent or strong-tone background: ${sel}`);
   }
 });
 
 test('GS-6 graphs.css: trace and flame geometry contract', () => {
-  const rs = rules(read('style/graphs.css'));
+  const css = read('style/graphs.css');
+  const rs = rules(css);
   const find = (re) => rs.filter((r) => r.sel.split(',').some((s) => re.test(s.trim())));
   const bodyOf = (re) => find(re).map((r) => r.body).join(';');
   const grid = /grid-template-columns:\s*minmax\(7rem,\s*38%\)\s*1fr/;
   for (const re of [/^\.trace-axis$/, /^\.span-head$/]) {
     const b = bodyOf(re);
     assert.match(b, /display:\s*grid/, String(re)); assert.match(b, grid, String(re));
-    assert.match(b, /column-gap:\s*0?\.5rem/, String(re)); assert.match(b, /padding:\s*0?\.4rem\s+0?\.5rem/, String(re));
+    assert.match(b, /column-gap:\s*0?\.5rem/, String(re)); assert.match(b, /padding:\s*0\s+0?\.5rem/, String(re) + ': identical horizontal padding');
   }
+  assert.match(bodyOf(/^\.span-head$/), /align-items:\s*stretch/);
+  assert.doesNotMatch(css, /height:\s*0?\.6rem/, 'the old fixed lane height is gone');
   const lane = bodyOf(/^\.trace-lane$/);
-  assert.match(lane, /position:\s*relative/); assert.match(lane, /margin-right:\s*0?\.4rem/); assert.match(lane, /overflow:\s*visible/); assert.match(lane, /height:\s*0?\.6rem/);
+  assert.match(lane, /position:\s*relative/); assert.match(lane, /margin-right:\s*0?\.4rem/); assert.match(lane, /overflow:\s*visible/);
+  assert.match(bodyOf(/^\.trace-ticks$/), /height:\s*1\.2rem/);
+  const track = bodyOf(/^\.span-track$/);
+  assert.match(track, /(?<![-\w])height:\s*auto/); assert.match(track, /align-self:\s*stretch/); assert.match(track, /min-height:\s*1\.6rem/);
+  const li = bodyOf(/^\.trace-list( > | )li$/);
+  assert.match(li, /margin:\s*0\b/); assert.match(li, /border-bottom:\s*1px\s+solid\s+var\(--border\)/);
   const bar = bodyOf(/^\.span-bar$/);
-  assert.match(bar, /position:\s*absolute/); assert.match(bar, /min-width:\s*0?\.4rem/);
+  assert.match(bar, /position:\s*absolute/); assert.match(bar, /min-width:\s*0?\.4rem/); assert.match(bar, /top:\s*50%/); assert.match(bar, /translateY\(-50%\)/);
+  assert.match(bar, /background:\s*var\(--tone,\s*var\(--muted\)\)/);
+  assert.match(bodyOf(/^\.span-bar-group$/), /var\(--tone-soft,\s*var\(--surface\)\)/);
+  assert.match(bodyOf(/^\.span-swatch$/), /background:\s*var\(--tone,\s*var\(--muted\)\)/);
+  assert.match(bodyOf(/^\.span-meta$/), /padding:\s*0?\.4rem\s+0\b/);
   assert.match(bodyOf(/^\.trace-tick$/), /position:\s*absolute/);
   assert.match(bodyOf(/^\.span-meta$|^\.trace-spacer$/), /grid-column:\s*1/);
   assert.match(bodyOf(/^\.trace-lane$|^\.span-track$|^\.trace-ticks$/), /grid-column:\s*2/);
+  assert.match(css, /\.span-d1 \.span-meta\s*\{[^}]*padding-left/); assert.match(css, /\.span-d2 \.span-meta\s*\{[^}]*padding-left/);
   const flame = bodyOf(/^\.flame$/);
   assert.match(flame, /display:\s*grid/); assert.match(flame, /grid-auto-rows:\s*minmax\(1\.75rem,\s*auto\)/);
-  assert.match(read('style/graphs.css'), /writing-mode:\s*vertical-rl/);
-  assert.match(bodyOf(/^\.frame$/), /overflow-wrap:\s*anywhere/);
+  assert.match(css, /writing-mode:\s*vertical-rl/);
+  const frame = bodyOf(/^\.frame$/);
+  assert.match(frame, /overflow-wrap:\s*anywhere/); assert.match(frame, /border-left:\s*4px\s+solid\s+var\(--tone,\s*var\(--border\)\)/);
+  assert.match(bodyOf(/^\.frame-d2$|^\.frame-d3$/), /var\(--tone-soft,\s*var\(--surface\)\)/);
+  // cluster dashboard
+  assert.match(bodyOf(/^\.cluster-stats$/), /display:\s*flex/);
+  assert.match(bodyOf(/^\.ns$/), /border-top:\s*4px\s+solid\s+var\(--tone,\s*var\(--border\)\)/);
+  assert.match(bodyOf(/^ul\.pods$|^\.pods$/), /display:\s*grid/); assert.match(bodyOf(/^ul\.pods$|^\.pods$/), /repeat\(auto-fill,\s*minmax\(10rem,\s*1fr\)\)/);
+  assert.match(bodyOf(/^\.pod$|^li\.pod$/), /var\(--tone-soft,\s*var\(--surface\)\)/);
+  assert.match(css, /@media\s*\(max-width:\s*720px\)\s*\{[\s\S]*?\.pods\s*\{\s*grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(8\.5rem,\s*1fr\)\)/, 'the narrow-screen pod grid: one column at 320px, two from about 390px');
+  assert.match(bodyOf(/^\.ns-icon$/), /clip-path:\s*polygon/);
+  for (let i = 1; i <= 8; i++) assert.match(css, new RegExp(`\\.tone-${i}\\s*\\{[^}]*--tone:\\s*var\\(--g${i}\\)[^}]*--tone-soft:\\s*var\\(--g${i}s\\)`), 'utility class .tone-' + i);
 });
 
 // --hover is a translucent overlay (rgba), so its effective colour is composited over --bg or --surface.
@@ -625,6 +719,37 @@ test('GS-7 contrast: text and muted on bg, surface and the hover overlay >= 4.5,
         assert.ok(r >= 3, `${accent}/${theme}: accent on ${bg} = ${r.toFixed(2)}`);
       }
     }
+  }
+});
+
+test('GS-7b palette: 8 strong + 8 soft tones in light, dark and auto-dark; contrast against every surface they touch', () => {
+  const css = read('style/graphs.css');
+  const light = hexTokens(blockAfter(css, /:root\s*\{/));
+  const dark = hexTokens(blockAfter(css, /html\[data-theme="dark"\]\s*\{/));
+  const auto = hexTokens(blockAfter(css, /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{/));
+  const names = Array.from({ length: 8 }, (_, i) => [`g${i + 1}`, `g${i + 1}s`]).flat();
+  for (const [label, set] of [['light', light], ['dark', dark], ['auto-dark', auto]]) for (const n of names) assert.match(set[n] || '', /^#[0-9a-fA-F]{6}$/, `${label} --${n}`);
+  assert.deepEqual(auto, dark, 'the prefers-color-scheme path repeats the explicit dark palette exactly');
+  assert.match(css, /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*html:not\(\[data-theme="light"\]\)\s*\{/, 'auto-dark uses the same selector pattern as style.css');
+  for (const accent of ['green', ...ACCENTS]) {
+    for (const [theme, pal] of [['light', light], ['dark', dark]]) {
+      const t = resolved(accent, theme);
+      const strong = Array.from({ length: 8 }, (_, i) => pal[`g${i + 1}`]);
+      assert.equal(new Set(strong.map((h) => h.toLowerCase())).size, 8, `${theme}: strong tones are distinct`);
+      for (let i = 1; i <= 8; i++) {
+        const g = rgb(pal[`g${i}`]); const gs = rgb(pal[`g${i}s`]);
+        for (const bgKey of ['bg', 'surface']) assert.ok(ratioRgb(g, rgb(t[bgKey])) >= 3, `${accent}/${theme} g${i} on ${bgKey} = ${ratioRgb(g, rgb(t[bgKey])).toFixed(2)}`);
+        assert.ok(ratioRgb(g, gs) >= 3, `${accent}/${theme} g${i} on its soft tint = ${ratioRgb(g, gs).toFixed(2)}`);
+        for (const fg of ['text', 'muted']) assert.ok(ratioRgb(rgb(t[fg]), gs) >= 4.5, `${accent}/${theme} ${fg} on g${i}s = ${ratioRgb(rgb(t[fg]), gs).toFixed(2)}`);
+      }
+    }
+  }
+});
+
+test('GS-9 newly written UI strings and code carry no operational or health wording', () => {
+  const strip = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  for (const f of ['assets/js/graphs.js', 'assets/js/graphs-model.js', 'style/graphs.css']) {
+    assert.doesNotMatch(strip(read(f)), /\b(healthy|unhealthy|running|uptime|restarts?|replicas?|degraded|crashloop|ready|availability)\b/i, f);
   }
 });
 
