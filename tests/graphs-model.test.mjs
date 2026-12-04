@@ -50,12 +50,12 @@ function checkFlame(model, label = '') {
   nodes.forEach((n) => assert.ok(['root', 'group', 'category', 'year', 'leaf'].includes(n.kind)));
   return leaves;
 }
-const flat = (m) => m.nodes.map((n) => [n.id, n.label, n.short, n.depth, n.row, n.span, n.kind]);
+const flat = (m) => m.nodes.map((n) => [n.id, n.label, n.short, n.depth, n.row, n.span, n.kind, n.tone]);
 
 // ------------------------------------------------------------------ constants
 test('GM-1 constants are exact', () => {
   assert.equal(FLAME_NOTE, 'Height is the number of listed items, not time.');
-  assert.equal(TRACE_NOTE, 'Each bar sits at the month the project is dated. Durations are not published, so every bar is one month wide.');
+  assert.equal(TRACE_NOTE, 'Each project bar sits at the month it is dated. Durations are not published, so project bars are one month wide. Year and Projects bars cover the first to last dated project inside them.');
   assert.equal(LOOP_NOTE, 'A simplification of how I use telemetry. The wording is quoted from the Summary and Reliability sections.');
   assert.deepEqual(LOOP_STAGES.map((s) => ({ ...s })), [
     { id: 'observe', label: 'Observe', phrase: 'distributed tracing (Odigos, eBPF, OpenTelemetry)' },
@@ -121,21 +121,21 @@ test('GM-6 buildFlame: exact tree for a small fixture (pre-order, rows, spans, k
   assert.equal(m.rows, 7);
   assert.equal(m.depth, 4);
   assert.deepEqual(flat(m), [
-    ['f0', 'Skills and projects', 'Skills and projects', 0, 0, 7, 'root'],
-    ['f1', 'Skills', 'Skills', 1, 0, 3, 'group'],
-    ['f2', 'Lang', 'Lang', 2, 0, 2, 'category'],
-    ['f3', 'Py', 'Py', 3, 0, 1, 'leaf'],
-    ['f4', 'Go', 'Go', 3, 1, 1, 'leaf'],
-    ['f5', 'Tools', 'Tools', 2, 2, 1, 'category'],
-    ['f6', 'git', 'git', 3, 2, 1, 'leaf'],
-    ['f7', 'Projects', 'Projects', 1, 3, 4, 'group'],
-    ['f8', '2026', '2026', 2, 3, 2, 'year'],
-    ['f9', 'A - x', 'A', 3, 3, 1, 'leaf'],
-    ['f10', 'b', 'b', 3, 4, 1, 'leaf'],
-    ['f11', '2025', '2025', 2, 5, 1, 'year'],
-    ['f12', 'C', 'C', 3, 5, 1, 'leaf'],
-    ['f13', 'Undated', 'Undated', 2, 6, 1, 'year'],
-    ['f14', 'D', 'D', 3, 6, 1, 'leaf'],
+    ['f0', 'Skills and projects', 'Skills and projects', 0, 0, 7, 'root', 0],
+    ['f1', 'Skills', 'Skills', 1, 0, 3, 'group', 0],
+    ['f2', 'Lang', 'Lang', 2, 0, 2, 'category', 1],
+    ['f3', 'Py', 'Py', 3, 0, 1, 'leaf', 1],
+    ['f4', 'Go', 'Go', 3, 1, 1, 'leaf', 1],
+    ['f5', 'Tools', 'Tools', 2, 2, 1, 'category', 2],
+    ['f6', 'git', 'git', 3, 2, 1, 'leaf', 2],
+    ['f7', 'Projects', 'Projects', 1, 3, 4, 'group', 0],
+    ['f8', '2026', '2026', 2, 3, 2, 'year', 2],
+    ['f9', 'A - x', 'A', 3, 3, 1, 'leaf', 2],
+    ['f10', 'b', 'b', 3, 4, 1, 'leaf', 2],
+    ['f11', '2025', '2025', 2, 5, 1, 'year', 1],
+    ['f12', 'C', 'C', 3, 5, 1, 'leaf', 1],
+    ['f13', 'Undated', 'Undated', 2, 6, 1, 'year', 0],
+    ['f14', 'D', 'D', 3, 6, 1, 'leaf', 0],
   ]);
   checkFlame(m, 'fixture');
 });
@@ -152,9 +152,9 @@ test('GM-7 buildFlame: only skills, only projects, nothing, and a category witho
   }
   const e = buildFlame({ skills: [{ name: 'Empty', items: [] }], projects: [] });
   assert.deepEqual(flat(e), [
-    ['f0', 'Skills and projects', 'Skills and projects', 0, 0, 1, 'root'],
-    ['f1', 'Skills', 'Skills', 1, 0, 1, 'group'],
-    ['f2', 'Empty', 'Empty', 2, 0, 1, 'leaf'],
+    ['f0', 'Skills and projects', 'Skills and projects', 0, 0, 1, 'root', 0],
+    ['f1', 'Skills', 'Skills', 1, 0, 1, 'group', 0],
+    ['f2', 'Empty', 'Empty', 2, 0, 1, 'leaf', 1],
   ]);
   assert.equal(e.depth, 3);
   checkFlame(e, 'empty category');
@@ -309,8 +309,8 @@ test('GM-16 buildTrace edge cases: single project, same month, no dated project,
   assert.deepEqual(same.spans.map((s) => s.title), ['a', 'b']);
   assert.equal(same.spans[0].start, same.spans[1].start);
   const none = buildTrace({ projects: [{ title: 'x' }, { title: 'y', date: 'soon' }] });
-  assert.deepEqual(none, { axis: null, spans: [], undated: ['x', 'y'] });
-  for (const input of [undefined, null, 5, 'x', [], {}, { projects: 'x' }, { projects: [] }]) assert.deepEqual(buildTrace(input), { axis: null, spans: [], undated: [] }, JSON.stringify(input));
+  assert.deepEqual(none, { axis: null, spans: [], undated: ['x', 'y'], rows: [], summary: null });
+  for (const input of [undefined, null, 5, 'x', [], {}, { projects: 'x' }, { projects: [] }]) assert.deepEqual(buildTrace(input), { axis: null, spans: [], undated: [], rows: [], summary: null }, JSON.stringify(input));
   const hostile = buildTrace({ projects: [null, 4, { title: 5, date: '2020-01' }, { title: 'ok', date: '2020-01', details: 'nope' }, { title: 'ok2', date: '2020-02', details: ['a', 5, '', ' b ', null], private: 'yes' }] });
   assert.deepEqual(hostile.spans.map((s) => [s.title, s.details, s.private]), [['ok2', ['a', 'b'], false], ['ok', [], false]], 'private only when strictly true; bad details dropped');
 });
@@ -363,6 +363,74 @@ test('GM-19 buildTrace fuzz: bounds hold for random dated projects', () => {
   }
 });
 
+test('GM-16b flame tones: categories by index, leaves inherit, years by ascending distinct-year rank, neutral roots, wrap after 8', () => {
+  const nine = buildFlame({ skills: Array.from({ length: 9 }, (_, i) => ({ name: 'c' + i, items: ['i' + i] })), projects: [] });
+  const cats = nine.nodes.filter((n) => n.kind === 'category');
+  assert.deepEqual(cats.map((n) => n.tone), [1, 2, 3, 4, 5, 6, 7, 8, 1]);
+  const leaves = nine.nodes.filter((n) => n.kind === 'leaf');
+  assert.deepEqual(leaves.map((n) => n.tone), cats.map((n) => n.tone), 'a leaf takes its category tone');
+  const many = buildFlame({ skills: [], projects: Array.from({ length: 10 }, (_, i) => ({ title: 'p' + i, date: `${2010 + i}-05` })) });
+  const years = many.nodes.filter((n) => n.kind === 'year');
+  assert.deepEqual(years.map((n) => [n.label, n.tone]), [['2019', 2], ['2018', 1], ['2017', 8], ['2016', 7], ['2015', 6], ['2014', 5], ['2013', 4], ['2012', 3], ['2011', 2], ['2010', 1]], 'rank among distinct years ascending: 2010 is tone 1, wrap after 8');
+  for (const n of [...nine.nodes, ...many.nodes].filter((x) => ['root', 'group'].includes(x.kind))) assert.equal(n.tone, 0, n.kind);
+  const undated = buildFlame({ skills: [], projects: [{ title: 'u' }, { title: 'd', date: '2020-01' }] });
+  assert.equal(undated.nodes.find((n) => n.label === 'Undated').tone, 0);
+  assert.equal(undated.nodes.find((n) => n.label === 'u').tone, 0);
+  assert.equal(undated.nodes.find((n) => n.label === '2020').tone, 1);
+  const real = buildFlame({ skills: S.skills, projects: S.projects });
+  for (const n of real.nodes) assert.ok(Number.isInteger(n.tone) && n.tone >= 0 && n.tone <= 8, n.id);
+  assert.equal(new Set(real.nodes.filter((n) => n.kind === 'year').map((n) => n.tone)).size, 8, '8 distinct years, 8 distinct tones');
+});
+
+test('GM-16c trace rows and summary: exact fixture (root, years newest first with derived parent bars, spans)', () => {
+  const t = buildTrace({ projects: FX_TRACE });
+  assert.deepEqual(t.summary, { count: 3, startMonth: '2020-01', endMonth: '2021-06', years: 2 });
+  assert.deepEqual(t.rows.map((r) => [r.id, r.kind, r.depth, r.title, r.short, r.count, r.tone]), [
+    ['r', 'root', 0, 'Projects', 'Projects', 3, 0],
+    ['y2021', 'year', 1, '2021', '2021', 1, 2],
+    ['t0', 'span', 2, 'P3', 'P3', undefined, 2],
+    ['y2020', 'year', 1, '2020', '2020', 2, 1],
+    ['t1', 'span', 2, 'P2 - long', 'P2', undefined, 1],
+    ['t2', 'span', 2, 'P1', 'P1', undefined, 1],
+  ]);
+  const close = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-12, `${m}: ${a} vs ${b}`);
+  const by = (id) => t.rows.find((r) => r.id === id);
+  close(by('r').start, 0, 'root start'); close(by('r').width, 1, 'root width');
+  close(by('y2021').start, 17 / 18, 'y2021 start'); close(by('y2021').width, 1 / 18, 'single-project year is one month wide');
+  close(by('y2020').start, 0, 'y2020 start'); close(by('y2020').width, 12 / 18, 'y2020 covers Jan to Dec');
+  const span = by('t2');
+  assert.deepEqual([span.index, span.date, span.details, span.private], [2, '2020-01', ['d1', 'd2'], false]);
+  assert.equal(by('t1').private, true);
+  assert.deepEqual(t.spans.map((s) => [s.id, s.year, s.tone]), [['t0', 2021, 2], ['t1', 2020, 1], ['t2', 2020, 1]]);
+});
+
+test('GM-16d trace rows on the REAL data: 1 root + 8 years + 13 spans, 8 tones, parent bars cover their children', () => {
+  const t = buildTrace({ projects: S.projects });
+  assert.equal(t.rows.length, 1 + 8 + 13);
+  assert.deepEqual(t.summary, { count: 13, startMonth: '2016-03', endMonth: '2026-10', years: 8 });
+  assert.equal(t.rows[0].count, 13);
+  assert.equal(new Set(t.spans.map((s) => s.tone)).size, 8);
+  const eps = 1e-12;
+  for (const row of t.rows) assert.ok(row.start >= 0 && row.start + row.width <= 1 + eps && row.width > 0, row.id);
+  for (const year of t.rows.filter((r) => r.kind === 'year')) {
+    const kids = t.spans.filter((s) => String(s.year) === year.title);
+    assert.equal(kids.length, year.count);
+    assert.ok(Math.abs(Math.min(...kids.map((k) => k.start)) - year.start) < eps, year.id + ' starts at its first child');
+    assert.ok(Math.abs(Math.max(...kids.map((k) => k.start + k.width)) - (year.start + year.width)) < eps, year.id + ' ends at its last child');
+    kids.forEach((k) => assert.equal(k.tone, year.tone));
+  }
+  const order = t.rows.map((r) => r.kind);
+  assert.equal(order[0], 'root');
+  let at = 1;
+  for (const y of t.rows.filter((r) => r.kind === 'year')) {
+    assert.equal(t.rows[at].id, y.id, 'year row precedes its spans'); at += 1;
+    for (let k = 0; k < y.count; k++) { assert.equal(t.rows[at].kind, 'span'); assert.equal(String(t.rows[at].year), y.title); at += 1; }
+  }
+  assert.equal(at, t.rows.length);
+  const years = t.rows.filter((r) => r.kind === 'year').map((r) => Number(r.title));
+  assert.deepEqual(years, [...years].sort((a, b) => b - a), 'years newest first');
+});
+
 // ------------------------------------------------------------------ cluster
 test('GM-20 buildCluster: namespaces, pods, ids, slugs, counts', () => {
   const c = buildCluster({ skills: [{ name: 'Operating Systems', items: ['Ubuntu', 'Kali Linux'] }, { name: 'Empty', items: [] }, { name: 'Web UI Profiling', items: ['Yslow'] }] });
@@ -400,6 +468,12 @@ test('GM-22 buildCluster on the REAL page: 6 namespaces, verbatim names, unique 
     ns.pods.forEach((p) => assert.match(p.slug, /^[a-z0-9]+(-[a-z0-9]+)*$/));
   }
   assert.ok(c.namespaces.flatMap((n) => n.pods.map((p) => p.name)).includes('Kubernetes'));
+});
+
+test('GM-22b buildCluster tones: namespace by index (wraps after 8), pods inherit', () => {
+  const c = buildCluster({ skills: Array.from({ length: 10 }, (_, i) => ({ name: 'n' + i, items: ['a', 'b'] })) });
+  assert.deepEqual(c.namespaces.map((n) => n.tone), [1, 2, 3, 4, 5, 6, 7, 8, 1, 2]);
+  for (const ns of c.namespaces) ns.pods.forEach((p) => assert.equal(p.tone, ns.tone));
 });
 
 // ------------------------------------------------------------------ loop
